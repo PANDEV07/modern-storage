@@ -171,9 +171,9 @@ export async function GET() {
       const d = new Date();
       d.setDate(d.getDate() - i);
       const key = d.toISOString().slice(0, 10);
-      const label = new Intl.DateTimeFormat("en-US", {
-        month: "short",
+      const label = new Intl.DateTimeFormat("id-ID", {
         day: "numeric",
+        month: "short",
       }).format(d);
       const bucket = { date: key, label, inbound: 0, outbound: 0 };
       dayBuckets.push(bucket);

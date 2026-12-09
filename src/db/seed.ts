@@ -26,45 +26,45 @@ export async function seedDatabaseIfEmpty(
 
   const now = new Date().toISOString();
 
-  // 1. Seed Warehouses
+  // 1. Seed Gudang
   const insertedWarehouses = await db
     .insert(schema.warehouses)
     .values([
       {
-        code: "WH-CEN-01",
-        name: "Central Distribution Hub",
-        location: "West Metro Logistics Park, Bldg 4",
-        manager: "Sarah Jenkins",
+        code: "GDG-CKR-01",
+        name: "Gudang Pusat Distribusi Cikarang",
+        location: "Kawasan Industri Jababeka II, Blok B4, Bekasi",
+        manager: "Siti Rahmawati",
         capacity: 15000,
         zones: 12,
         status: "active",
         createdAt: daysAgo(120),
       },
       {
-        code: "WH-EST-02",
-        name: "East Retail Fulfillment DC",
-        location: "Eastgate Commerce District, Unit 18",
-        manager: "Marcus Chen",
+        code: "GDG-SBY-02",
+        name: "DC Retail Jawa Timur Surabaya",
+        location: "Kawasan Pergudangan Margomulyo, Unit 18, Surabaya",
+        manager: "Budi Santoso",
         capacity: 10000,
         zones: 8,
         status: "active",
         createdAt: daysAgo(95),
       },
       {
-        code: "WH-NTH-03",
-        name: "North Express Depot",
-        location: "Northpoint Industrial Ave, Suite B",
-        manager: "Elena Rostova",
+        code: "GDG-BDG-03",
+        name: "Depot Ekspres Bandung Raya",
+        location: "Jl. Soekarno-Hatta No. 412, Gedebage, Bandung",
+        manager: "Nadia Putri",
         capacity: 6500,
         zones: 6,
         status: "active",
         createdAt: daysAgo(60),
       },
       {
-        code: "WH-STH-04",
-        name: "South Cold-Chain Reserve",
-        location: "Harbor Freight Zone 2, Dock 9",
-        manager: "David Kim",
+        code: "GDG-MKS-04",
+        name: "Gudang Cadangan & Cold-Chain Makassar",
+        location: "Kawasan Industri Makassar (KIMA), Dock 9",
+        manager: "Hendra Wijaya",
         capacity: 4500,
         zones: 4,
         status: "maintenance",
@@ -75,10 +75,10 @@ export async function seedDatabaseIfEmpty(
 
   const [whCentral, whEast, whNorth, whSouth] = insertedWarehouses;
 
-  // 2. Seed Users (Admin & Staff)
+  // 2. Seed Pengguna (Admin & Staff Gudang)
   await db.insert(schema.users).values([
     {
-      name: "Alex Morgan",
+      name: "Rangga Pratama",
       email: "admin@modernstorage.io",
       passwordHash: hashPassword("admin123"),
       role: "admin",
@@ -87,7 +87,7 @@ export async function seedDatabaseIfEmpty(
       createdAt: daysAgo(120),
     },
     {
-      name: "Jordan Lee",
+      name: "Dimas Saputra",
       email: "staff@modernstorage.io",
       passwordHash: hashPassword("staff123"),
       role: "staff",
@@ -96,8 +96,8 @@ export async function seedDatabaseIfEmpty(
       createdAt: daysAgo(90),
     },
     {
-      name: "Priya Patel",
-      email: "priya.patel@modernstorage.io",
+      name: "Ayu Lestari",
+      email: "ayu.lestari@modernstorage.io",
       passwordHash: hashPassword("staff123"),
       role: "staff",
       warehouseId: whNorth.id,
@@ -106,56 +106,56 @@ export async function seedDatabaseIfEmpty(
     },
   ]);
 
-  // 3. Seed Suppliers
+  // 3. Seed Supplier
   const insertedSuppliers = await db
     .insert(schema.suppliers)
     .values([
       {
         code: "SUP-001",
-        name: "Apex Consumer Electronics",
-        contactPerson: "Daniel Wu",
-        email: "orders@apexelectronics.com",
-        phone: "+1 (415) 555-0192",
+        name: "PT Nusantara Elektronika Mandiri",
+        contactPerson: "Daniel Gunawan",
+        email: "order@nusantaraelektronika.co.id",
+        phone: "+62 21 5550 1920",
         leadTimeDays: 4,
         status: "active",
         createdAt: daysAgo(110),
       },
       {
         code: "SUP-002",
-        name: "Nordic Home & Living Co.",
-        contactPerson: "Freya Lindqvist",
-        email: "wholesale@nordichome.io",
-        phone: "+1 (212) 555-0148",
+        name: "CV Griya Modern Living",
+        contactPerson: "Kartika Sari",
+        email: "grosir@griyamodern.id",
+        phone: "+62 21 5550 1488",
         leadTimeDays: 7,
         status: "active",
         createdAt: daysAgo(100),
       },
       {
         code: "SUP-003",
-        name: "UrbanThread Apparel Group",
-        contactPerson: "Carlos Mendez",
-        email: "supply@urbanthread.com",
-        phone: "+1 (310) 555-0183",
+        name: "PT Sandang Urban Indonesia",
+        contactPerson: "Reza Mahendra",
+        email: "supply@sandangurban.co.id",
+        phone: "+62 22 5550 1830",
         leadTimeDays: 5,
         status: "active",
         createdAt: daysAgo(85),
       },
       {
         code: "SUP-004",
-        name: "FreshPeak FMCG Distributors",
-        contactPerson: "Hannah Okafor",
-        email: "dispatch@freshpeakfmcg.com",
-        phone: "+1 (312) 555-0167",
+        name: "PT Segar Prima FMCG Distribusi",
+        contactPerson: "Rina Kusuma",
+        email: "dispatch@segarprima.co.id",
+        phone: "+62 31 5550 1672",
         leadTimeDays: 2,
         status: "active",
         createdAt: daysAgo(70),
       },
       {
         code: "SUP-005",
-        name: "Botanica Care Labs",
-        contactPerson: "Chloe Dubois",
-        email: "b2b@botanicacare.com",
-        phone: "+1 (617) 555-0134",
+        name: "PT Botanika Care Nusantara",
+        contactPerson: "Clara Wijaya",
+        email: "b2b@botanikacare.id",
+        phone: "+62 21 5550 1345",
         leadTimeDays: 6,
         status: "active",
         createdAt: daysAgo(55),
@@ -165,18 +165,18 @@ export async function seedDatabaseIfEmpty(
 
   const [supElec, supHome, supApparel, supFmcg, supCare] = insertedSuppliers;
 
-  // 4. Seed Retail Products (14 realistic retail SKUs across 5 categories)
+  // 4. Seed Produk Retail (14 SKU realistis dalam Rupiah)
   const insertedProducts = await db
     .insert(schema.products)
     .values([
       {
         sku: "ELC-1001",
-        barcode: "8901234001001",
-        name: "Wireless Noise-Canceling Headphones Pro",
-        category: "Electronics",
+        barcode: "8991234001001",
+        name: "Headphone Wireless ANC Pro",
+        category: "Elektronik",
         unit: "pcs",
-        costPrice: 84.0,
-        retailPrice: 179.99,
+        costPrice: 850000,
+        retailPrice: 1499000,
         reorderPoint: 80,
         supplierId: supElec.id,
         aisleLocation: "A-01",
@@ -185,12 +185,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "ELC-1002",
-        barcode: "8901234001002",
-        name: "65W GaN Fast USB-C Wall Charger",
-        category: "Electronics",
+        barcode: "8991234001002",
+        name: "Charger GaN Fast USB-C 65W",
+        category: "Elektronik",
         unit: "pcs",
-        costPrice: 14.5,
-        retailPrice: 39.99,
+        costPrice: 165000,
+        retailPrice: 349000,
         reorderPoint: 150,
         supplierId: supElec.id,
         aisleLocation: "A-04",
@@ -199,12 +199,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "ELC-1003",
-        barcode: "8901234001003",
-        name: "4K Smart Streaming Stick HDR",
-        category: "Electronics",
+        barcode: "8991234001003",
+        name: "Smart TV Stick 4K HDR",
+        category: "Elektronik",
         unit: "pcs",
-        costPrice: 22.0,
-        retailPrice: 49.99,
+        costPrice: 280000,
+        retailPrice: 549000,
         reorderPoint: 100,
         supplierId: supElec.id,
         aisleLocation: "A-06",
@@ -213,12 +213,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "APP-2001",
-        barcode: "8901234002001",
-        name: "Heavyweight Organic Cotton Hoodie (Slate)",
-        category: "Apparel",
+        barcode: "8991234002001",
+        name: "Hoodie Katun Organik Heavyweight",
+        category: "Pakaian & Fashion",
         unit: "pcs",
-        costPrice: 18.0,
-        retailPrice: 58.0,
+        costPrice: 185000,
+        retailPrice: 429000,
         reorderPoint: 120,
         supplierId: supApparel.id,
         aisleLocation: "B-02",
@@ -227,12 +227,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "APP-2002",
-        barcode: "8901234002002",
-        name: "All-Weather Running Sneakers V3",
-        category: "Apparel",
-        unit: "pair",
-        costPrice: 36.0,
-        retailPrice: 110.0,
+        barcode: "8991234002002",
+        name: "Sepatu Lari All-Weather V3",
+        category: "Pakaian & Fashion",
+        unit: "pasang",
+        costPrice: 390000,
+        retailPrice: 899000,
         reorderPoint: 90,
         supplierId: supApparel.id,
         aisleLocation: "B-08",
@@ -241,12 +241,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "APP-2003",
-        barcode: "8901234002003",
-        name: "Performance Merino Crew Socks (3-Pack)",
-        category: "Apparel",
+        barcode: "8991234002003",
+        name: "Kaus Kaki Olahraga Merino (Isi 3)",
+        category: "Pakaian & Fashion",
         unit: "pack",
-        costPrice: 6.5,
-        retailPrice: 22.0,
+        costPrice: 55000,
+        retailPrice: 149000,
         reorderPoint: 200,
         supplierId: supApparel.id,
         aisleLocation: "B-11",
@@ -255,12 +255,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "HOM-3001",
-        barcode: "8901234003001",
-        name: "Insulated Stainless Tumbler 32oz",
-        category: "Home & Living",
+        barcode: "8991234003001",
+        name: "Tumbler Stainless Vakum 950ml",
+        category: "Rumah Tangga",
         unit: "pcs",
-        costPrice: 9.2,
-        retailPrice: 32.0,
+        costPrice: 95000,
+        retailPrice: 249000,
         reorderPoint: 180,
         supplierId: supHome.id,
         aisleLocation: "C-03",
@@ -269,12 +269,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "HOM-3002",
-        barcode: "8901234003002",
-        name: "Minimalist Ceramic Pour-Over Coffee Set",
-        category: "Home & Living",
+        barcode: "8991234003002",
+        name: "Set Seduh Kopi Keramik Minimalis",
+        category: "Rumah Tangga",
         unit: "box",
-        costPrice: 19.5,
-        retailPrice: 54.0,
+        costPrice: 210000,
+        retailPrice: 489000,
         reorderPoint: 60,
         supplierId: supHome.id,
         aisleLocation: "C-07",
@@ -283,12 +283,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "HOM-3003",
-        barcode: "8901234003003",
-        name: "HEPA Smart Air Purifier Compact",
-        category: "Home & Living",
+        barcode: "8991234003003",
+        name: "Air Purifier HEPA Smart Compact",
+        category: "Rumah Tangga",
         unit: "box",
-        costPrice: 52.0,
-        retailPrice: 129.0,
+        costPrice: 640000,
+        retailPrice: 1299000,
         reorderPoint: 45,
         supplierId: supHome.id,
         aisleLocation: "C-12",
@@ -297,12 +297,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "FMC-4001",
-        barcode: "8901234004001",
-        name: "Artisan Cold Brew Coffee (12-Can Case)",
-        category: "FMCG & Beverages",
-        unit: "carton",
-        costPrice: 16.0,
-        retailPrice: 34.99,
+        barcode: "8991234004001",
+        name: "Kopi Cold Brew Artisan (Karton 12 Kaleng)",
+        category: "Makanan & Minuman",
+        unit: "karton",
+        costPrice: 165000,
+        retailPrice: 299000,
         reorderPoint: 250,
         supplierId: supFmcg.id,
         aisleLocation: "D-01",
@@ -311,12 +311,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "FMC-4002",
-        barcode: "8901234004002",
-        name: "Organic Oat Barista Blend (6x1L Case)",
-        category: "FMCG & Beverages",
-        unit: "carton",
-        costPrice: 11.4,
-        retailPrice: 24.5,
+        barcode: "8991234004002",
+        name: "Susu Oat Barista Organik (Karton 6x1L)",
+        category: "Makanan & Minuman",
+        unit: "karton",
+        costPrice: 145000,
+        retailPrice: 255000,
         reorderPoint: 300,
         supplierId: supFmcg.id,
         aisleLocation: "D-04",
@@ -325,12 +325,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "FMC-4003",
-        barcode: "8901234004003",
-        name: "Sparkling Botanical Water Variety Pack",
-        category: "FMCG & Beverages",
-        unit: "carton",
-        costPrice: 8.8,
-        retailPrice: 19.99,
+        barcode: "8991234004003",
+        name: "Air Mineral Sparkling Botanikal (Karton)",
+        category: "Makanan & Minuman",
+        unit: "karton",
+        costPrice: 92000,
+        retailPrice: 179000,
         reorderPoint: 220,
         supplierId: supFmcg.id,
         aisleLocation: "D-09",
@@ -339,12 +339,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "PCR-5001",
-        barcode: "8901234005001",
-        name: "Hydrating Ceramide Facial Cleanser 250ml",
-        category: "Personal Care",
+        barcode: "8991234005001",
+        name: "Sabun Wajah Ceramide Hydrating 250ml",
+        category: "Perawatan Diri",
         unit: "pcs",
-        costPrice: 5.4,
-        retailPrice: 18.5,
+        costPrice: 58000,
+        retailPrice: 139000,
         reorderPoint: 160,
         supplierId: supCare.id,
         aisleLocation: "E-02",
@@ -353,12 +353,12 @@ export async function seedDatabaseIfEmpty(
       },
       {
         sku: "PCR-5002",
-        barcode: "8901234005002",
-        name: "Mineral Daily Sunscreen SPF 50+",
-        category: "Personal Care",
+        barcode: "8991234005002",
+        name: "Sunscreen Mineral Harian SPF 50+",
+        category: "Perawatan Diri",
         unit: "pcs",
-        costPrice: 6.8,
-        retailPrice: 24.0,
+        costPrice: 72000,
+        retailPrice: 169000,
         reorderPoint: 140,
         supplierId: supCare.id,
         aisleLocation: "E-05",
@@ -368,7 +368,7 @@ export async function seedDatabaseIfEmpty(
     ])
     .returning();
 
-  // 5. Seed Warehouse Stock Distribution (intentionally include healthy, low-stock, and out-of-stock SKUs!)
+  // 5. Seed Distribusi Stok per Gudang
   const stockEntries: Array<{
     warehouseId: number;
     productId: number;
@@ -376,73 +376,59 @@ export async function seedDatabaseIfEmpty(
     rackCode: string;
     updatedAt: string;
   }> = [
-    // ELC-1001: healthy (total 410)
     { warehouseId: whCentral.id, productId: insertedProducts[0].id, quantity: 240, rackCode: "A-01", updatedAt: now },
     { warehouseId: whEast.id, productId: insertedProducts[0].id, quantity: 115, rackCode: "A-02", updatedAt: now },
     { warehouseId: whNorth.id, productId: insertedProducts[0].id, quantity: 55, rackCode: "A-01", updatedAt: now },
 
-    // ELC-1002: LOW STOCK (total 92 < 150)
     { warehouseId: whCentral.id, productId: insertedProducts[1].id, quantity: 62, rackCode: "A-04", updatedAt: now },
     { warehouseId: whEast.id, productId: insertedProducts[1].id, quantity: 30, rackCode: "A-05", updatedAt: now },
 
-    // ELC-1003: healthy (total 540)
     { warehouseId: whCentral.id, productId: insertedProducts[2].id, quantity: 320, rackCode: "A-06", updatedAt: now },
     { warehouseId: whEast.id, productId: insertedProducts[2].id, quantity: 140, rackCode: "A-06", updatedAt: now },
     { warehouseId: whNorth.id, productId: insertedProducts[2].id, quantity: 80, rackCode: "A-03", updatedAt: now },
 
-    // APP-2001: healthy (total 760)
     { warehouseId: whCentral.id, productId: insertedProducts[3].id, quantity: 420, rackCode: "B-02", updatedAt: now },
     { warehouseId: whEast.id, productId: insertedProducts[3].id, quantity: 210, rackCode: "B-01", updatedAt: now },
     { warehouseId: whNorth.id, productId: insertedProducts[3].id, quantity: 130, rackCode: "B-02", updatedAt: now },
 
-    // APP-2002: LOW STOCK (total 54 < 90)
     { warehouseId: whCentral.id, productId: insertedProducts[4].id, quantity: 34, rackCode: "B-08", updatedAt: now },
     { warehouseId: whEast.id, productId: insertedProducts[4].id, quantity: 20, rackCode: "B-07", updatedAt: now },
 
-    // APP-2003: healthy (total 1180)
     { warehouseId: whCentral.id, productId: insertedProducts[5].id, quantity: 680, rackCode: "B-11", updatedAt: now },
     { warehouseId: whEast.id, productId: insertedProducts[5].id, quantity: 320, rackCode: "B-10", updatedAt: now },
     { warehouseId: whNorth.id, productId: insertedProducts[5].id, quantity: 180, rackCode: "B-05", updatedAt: now },
 
-    // HOM-3001: healthy (total 920)
     { warehouseId: whCentral.id, productId: insertedProducts[6].id, quantity: 510, rackCode: "C-03", updatedAt: now },
     { warehouseId: whEast.id, productId: insertedProducts[6].id, quantity: 290, rackCode: "C-02", updatedAt: now },
     { warehouseId: whNorth.id, productId: insertedProducts[6].id, quantity: 120, rackCode: "C-01", updatedAt: now },
 
-    // HOM-3002: OUT OF STOCK (total 0)
     { warehouseId: whCentral.id, productId: insertedProducts[7].id, quantity: 0, rackCode: "C-07", updatedAt: now },
 
-    // HOM-3003: healthy (total 215)
     { warehouseId: whCentral.id, productId: insertedProducts[8].id, quantity: 140, rackCode: "C-12", updatedAt: now },
     { warehouseId: whEast.id, productId: insertedProducts[8].id, quantity: 75, rackCode: "C-09", updatedAt: now },
 
-    // FMC-4001: healthy (total 1640)
     { warehouseId: whCentral.id, productId: insertedProducts[9].id, quantity: 840, rackCode: "D-01", updatedAt: now },
     { warehouseId: whEast.id, productId: insertedProducts[9].id, quantity: 420, rackCode: "D-01", updatedAt: now },
     { warehouseId: whSouth.id, productId: insertedProducts[9].id, quantity: 380, rackCode: "F-02", updatedAt: now },
 
-    // FMC-4002: healthy (total 1890)
     { warehouseId: whCentral.id, productId: insertedProducts[10].id, quantity: 910, rackCode: "D-04", updatedAt: now },
     { warehouseId: whEast.id, productId: insertedProducts[10].id, quantity: 520, rackCode: "D-03", updatedAt: now },
     { warehouseId: whSouth.id, productId: insertedProducts[10].id, quantity: 460, rackCode: "F-04", updatedAt: now },
 
-    // FMC-4003: LOW STOCK (total 145 < 220)
     { warehouseId: whCentral.id, productId: insertedProducts[11].id, quantity: 95, rackCode: "D-09", updatedAt: now },
     { warehouseId: whNorth.id, productId: insertedProducts[11].id, quantity: 50, rackCode: "D-02", updatedAt: now },
 
-    // PCR-5001: healthy (total 690)
     { warehouseId: whCentral.id, productId: insertedProducts[12].id, quantity: 390, rackCode: "E-02", updatedAt: now },
     { warehouseId: whEast.id, productId: insertedProducts[12].id, quantity: 190, rackCode: "E-01", updatedAt: now },
     { warehouseId: whNorth.id, productId: insertedProducts[12].id, quantity: 110, rackCode: "E-01", updatedAt: now },
 
-    // PCR-5002: LOW STOCK (total 68 < 140)
     { warehouseId: whCentral.id, productId: insertedProducts[13].id, quantity: 48, rackCode: "E-05", updatedAt: now },
     { warehouseId: whEast.id, productId: insertedProducts[13].id, quantity: 20, rackCode: "E-04", updatedAt: now },
   ];
 
   await db.insert(schema.warehouseStock).values(stockEntries);
 
-  // 6. Seed Realistic 10-day Stock Movement Ledger
+  // 6. Seed Riwayat Pergerakan Stok 10 Hari Terakhir
   await db.insert(schema.stockMovements).values([
     {
       referenceNo: "IN-2026-0901",
@@ -451,9 +437,9 @@ export async function seedDatabaseIfEmpty(
       fromWarehouseId: null,
       toWarehouseId: whCentral.id,
       quantity: 180,
-      unitCost: 84.0,
-      notes: "Quarterly restock from Apex Consumer Electronics",
-      performedBy: "Alex Morgan",
+      unitCost: 850000,
+      notes: "Restok kuartalan dari PT Nusantara Elektronika Mandiri",
+      performedBy: "Rangga Pratama",
       createdAt: daysAgo(9),
     },
     {
@@ -463,9 +449,9 @@ export async function seedDatabaseIfEmpty(
       fromWarehouseId: whCentral.id,
       toWarehouseId: null,
       quantity: 220,
-      unitCost: 16.0,
-      notes: "Store replenishment batch — Metro Flagship Stores",
-      performedBy: "Jordan Lee",
+      unitCost: 165000,
+      notes: "Pengiriman rutin ke gerai retail Jabodetabek",
+      performedBy: "Dimas Saputra",
       createdAt: daysAgo(8),
     },
     {
@@ -475,9 +461,9 @@ export async function seedDatabaseIfEmpty(
       fromWarehouseId: whCentral.id,
       toWarehouseId: whEast.id,
       quantity: 150,
-      unitCost: 18.0,
-      notes: "Seasonal apparel rebalance to East Fulfillment DC",
-      performedBy: "Alex Morgan",
+      unitCost: 185000,
+      notes: "Penyeimbangan stok fashion ke DC Surabaya",
+      performedBy: "Rangga Pratama",
       createdAt: daysAgo(7),
     },
     {
@@ -487,9 +473,9 @@ export async function seedDatabaseIfEmpty(
       fromWarehouseId: null,
       toWarehouseId: whCentral.id,
       quantity: 480,
-      unitCost: 11.4,
-      notes: "FreshPeak weekly milk carton delivery",
-      performedBy: "Jordan Lee",
+      unitCost: 145000,
+      notes: "Penerimaan mingguan susu oat dari PT Segar Prima",
+      performedBy: "Dimas Saputra",
       createdAt: daysAgo(6),
     },
     {
@@ -499,9 +485,9 @@ export async function seedDatabaseIfEmpty(
       fromWarehouseId: whEast.id,
       toWarehouseId: null,
       quantity: 140,
-      unitCost: 14.5,
-      notes: "Weekend flash promo fulfillment",
-      performedBy: "Jordan Lee",
+      unitCost: 165000,
+      notes: "Pemenuhan promo akhir pekan gerai Surabaya",
+      performedBy: "Dimas Saputra",
       createdAt: daysAgo(5),
     },
     {
@@ -511,9 +497,9 @@ export async function seedDatabaseIfEmpty(
       fromWarehouseId: null,
       toWarehouseId: whEast.id,
       quantity: 260,
-      unitCost: 9.2,
-      notes: "Nordic Home bulk container arrival",
-      performedBy: "Priya Patel",
+      unitCost: 95000,
+      notes: "Kedatangan kontainer CV Griya Modern Living",
+      performedBy: "Ayu Lestari",
       createdAt: daysAgo(4),
     },
     {
@@ -523,9 +509,9 @@ export async function seedDatabaseIfEmpty(
       fromWarehouseId: whCentral.id,
       toWarehouseId: null,
       quantity: 65,
-      unitCost: 19.5,
-      notes: "Final stock dispatched to Downtown Retail Store #14",
-      performedBy: "Jordan Lee",
+      unitCost: 210000,
+      notes: "Pengiriman stok terakhir ke Toko Cabang #14 Senayan",
+      performedBy: "Dimas Saputra",
       createdAt: daysAgo(3),
     },
     {
@@ -535,9 +521,9 @@ export async function seedDatabaseIfEmpty(
       fromWarehouseId: null,
       toWarehouseId: whCentral.id,
       quantity: -8,
-      unitCost: 5.4,
-      notes: "Cycle count variance — damaged outer packaging write-off",
-      performedBy: "Alex Morgan",
+      unitCost: 58000,
+      notes: "Selisih stock opname — kemasan luar rusak",
+      performedBy: "Rangga Pratama",
       createdAt: daysAgo(2),
     },
     {
@@ -547,9 +533,9 @@ export async function seedDatabaseIfEmpty(
       fromWarehouseId: null,
       toWarehouseId: whCentral.id,
       quantity: 350,
-      unitCost: 6.5,
-      notes: "UrbanThread autumn replenishment",
-      performedBy: "Priya Patel",
+      unitCost: 55000,
+      notes: "Restok bulanan PT Sandang Urban Indonesia",
+      performedBy: "Ayu Lestari",
       createdAt: daysAgo(2),
     },
     {
@@ -559,9 +545,9 @@ export async function seedDatabaseIfEmpty(
       fromWarehouseId: whCentral.id,
       toWarehouseId: whNorth.id,
       quantity: 80,
-      unitCost: 22.0,
-      notes: "North Express regional buffer allocation",
-      performedBy: "Jordan Lee",
+      unitCost: 280000,
+      notes: "Alokasi buffer regional Depot Bandung",
+      performedBy: "Dimas Saputra",
       createdAt: daysAgo(1),
     },
     {
@@ -571,9 +557,9 @@ export async function seedDatabaseIfEmpty(
       fromWarehouseId: whCentral.id,
       toWarehouseId: null,
       quantity: 75,
-      unitCost: 36.0,
-      notes: "Retail Chain Omni-channel Order #8832",
-      performedBy: "Jordan Lee",
+      unitCost: 390000,
+      notes: "Pesanan omni-channel cabang retail #8832",
+      performedBy: "Dimas Saputra",
       createdAt: daysAgo(1),
     },
     {
@@ -583,9 +569,9 @@ export async function seedDatabaseIfEmpty(
       fromWarehouseId: null,
       toWarehouseId: whCentral.id,
       quantity: 120,
-      unitCost: 52.0,
-      notes: "HEPA Air Purifier restock pallet #04",
-      performedBy: "Alex Morgan",
+      unitCost: 640000,
+      notes: "Penerimaan palet #04 Air Purifier HEPA",
+      performedBy: "Rangga Pratama",
       createdAt: now,
     },
   ]);
@@ -598,10 +584,10 @@ export async function seedDatabaseIfEmpty(
       warehouseId: whCentral.id,
       productId: insertedProducts[7].id,
       quantity: 150,
-      totalCost: 150 * 19.5,
+      totalCost: 150 * 210000,
       status: "in_transit",
       expectedDate: daysFromNow(2),
-      createdBy: "Alex Morgan",
+      createdBy: "Rangga Pratama",
       createdAt: daysAgo(3),
     },
     {
@@ -610,10 +596,10 @@ export async function seedDatabaseIfEmpty(
       warehouseId: whCentral.id,
       productId: insertedProducts[1].id,
       quantity: 300,
-      totalCost: 300 * 14.5,
+      totalCost: 300 * 165000,
       status: "pending",
       expectedDate: daysFromNow(4),
-      createdBy: "Alex Morgan",
+      createdBy: "Rangga Pratama",
       createdAt: daysAgo(1),
     },
     {
@@ -622,10 +608,10 @@ export async function seedDatabaseIfEmpty(
       warehouseId: whEast.id,
       productId: insertedProducts[4].id,
       quantity: 120,
-      totalCost: 120 * 36.0,
+      totalCost: 120 * 390000,
       status: "pending",
       expectedDate: daysFromNow(5),
-      createdBy: "Alex Morgan",
+      createdBy: "Rangga Pratama",
       createdAt: now,
     },
     {
@@ -634,10 +620,10 @@ export async function seedDatabaseIfEmpty(
       warehouseId: whCentral.id,
       productId: insertedProducts[10].id,
       quantity: 480,
-      totalCost: 480 * 11.4,
+      totalCost: 480 * 145000,
       status: "received",
       expectedDate: daysAgo(6).slice(0, 10),
-      createdBy: "Alex Morgan",
+      createdBy: "Rangga Pratama",
       createdAt: daysAgo(9),
     },
   ]);

@@ -38,7 +38,7 @@ async function upsertWarehouseStock(
   if (existing.length === 0) {
     const nextQty = delta;
     if (nextQty < 0) {
-      throw new Error("Insufficient stock in selected warehouse");
+      throw new Error("Stok pada gudang yang dipilih tidak mencukupi");
     }
     await db.insert(warehouseStock).values({
       warehouseId,
@@ -53,7 +53,7 @@ async function upsertWarehouseStock(
   const nextQty = existing[0].quantity + delta;
   if (nextQty < 0) {
     throw new Error(
-      `Insufficient stock in warehouse (available: ${existing[0].quantity}, requested change: ${delta})`
+      `Stok di gudang tidak mencukupi (tersedia: ${existing[0].quantity}, perubahan diminta: ${delta})`
     );
   }
 
@@ -77,15 +77,15 @@ export async function recordStockMovement(input: StockMovementInput) {
       .limit(1);
 
     if (!product) {
-      throw new Error("Product not found");
+      throw new Error("Produk tidak ditemukan");
     }
 
     if (input.quantity === 0) {
-      throw new Error("Quantity cannot be zero");
+      throw new Error("Jumlah tidak boleh nol");
     }
 
     if (input.type !== "adjustment" && input.quantity < 0) {
-      throw new Error("Quantity must be positive");
+      throw new Error("Jumlah harus bernilai positif");
     }
 
     const prefixMap = {
@@ -100,7 +100,7 @@ export async function recordStockMovement(input: StockMovementInput) {
 
     if (input.type === "inbound") {
       if (!input.toWarehouseId) {
-        throw new Error("Destination warehouse is required for inbound");
+        throw new Error("Gudang tujuan wajib dipilih untuk stok masuk");
       }
       await upsertWarehouseStock(
         input.toWarehouseId,
@@ -110,7 +110,7 @@ export async function recordStockMovement(input: StockMovementInput) {
       );
     } else if (input.type === "outbound") {
       if (!input.fromWarehouseId) {
-        throw new Error("Source warehouse is required for outbound");
+        throw new Error("Gudang asal wajib dipilih untuk stok keluar");
       }
       await upsertWarehouseStock(
         input.fromWarehouseId,
@@ -121,11 +121,11 @@ export async function recordStockMovement(input: StockMovementInput) {
     } else if (input.type === "transfer") {
       if (!input.fromWarehouseId || !input.toWarehouseId) {
         throw new Error(
-          "Both source and destination warehouses are required for transfer"
+          "Gudang asal dan tujuan wajib dipilih untuk transfer"
         );
       }
       if (input.fromWarehouseId === input.toWarehouseId) {
-        throw new Error("Source and destination warehouse must be different");
+        throw new Error("Gudang asal dan tujuan tidak boleh sama");
       }
       // Deduct first to validate stock availability
       await upsertWarehouseStock(
@@ -143,7 +143,7 @@ export async function recordStockMovement(input: StockMovementInput) {
     } else if (input.type === "adjustment") {
       const targetWh = input.toWarehouseId || input.fromWarehouseId;
       if (!targetWh) {
-        throw new Error("Warehouse is required for stock adjustment");
+        throw new Error("Gudang wajib dipilih untuk penyesuaian stok");
       }
       await upsertWarehouseStock(
         targetWh,

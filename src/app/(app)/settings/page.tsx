@@ -106,7 +106,7 @@ export default function SettingsPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Failed to add user");
+        setError(json.error || "Gagal menambahkan pengguna");
         return;
       }
       setModalOpen(false);
@@ -125,7 +125,7 @@ export default function SettingsPage() {
     });
     if (!res.ok) {
       const j = await res.json();
-      alert(j.error || "Failed to update user");
+      alert(j.error || "Gagal memperbarui status akun");
       return;
     }
     await loadData();
@@ -134,7 +134,7 @@ export default function SettingsPage() {
   async function handleResetDemo() {
     if (
       !confirm(
-        "Reset the SQLite database to the original retail warehouse demo dataset? Custom changes will be overwritten."
+        "Reset database SQLite kembali ke data demo gudang retail awal? Perubahan yang sudah dibuat akan diganti."
       )
     ) {
       return;
@@ -143,7 +143,7 @@ export default function SettingsPage() {
     try {
       const res = await fetch("/api/system/reset", { method: "POST" });
       if (res.ok) {
-        alert("Demo dataset restored successfully.");
+        alert("Data demo berhasil dipulihkan.");
         await loadData();
       }
     } finally {
@@ -164,15 +164,15 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-xl font-bold tracking-tight text-slate-900">
-          Team Access & System Settings
+          Tim & Pengaturan Sistem
         </h2>
         <p className="text-sm text-slate-500">
-          SQLite / Turso database connection health, role permissions, and team
-          accounts.
+          Status koneksi database SQLite / Turso, hak akses peran, dan manajemen
+          akun tim gudang.
         </p>
       </div>
 
-      {/* Database Status Card */}
+      {/* Status Database */}
       <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -182,7 +182,7 @@ export default function SettingsPage() {
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-bold text-slate-900">
-                  {dbInfo?.label || "SQLite Engine"}
+                  {dbInfo?.label || "Mesin SQLite"}
                 </h3>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -196,7 +196,7 @@ export default function SettingsPage() {
                   ) : (
                     <AlertTriangle className="h-3 w-3" />
                   )}
-                  {dbInfo?.persistent ? "Persistent" : "Ephemeral Demo Mode"}
+                  {dbInfo?.persistent ? "Permanen" : "Mode Demo Sementara"}
                 </span>
               </div>
               <p className="mt-1 font-mono text-xs text-slate-500">
@@ -213,73 +213,73 @@ export default function SettingsPage() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              {resetting ? "Restoring..." : "Reset Demo Dataset"}
+              {resetting ? "Memulihkan..." : "Reset Data Demo"}
             </button>
           ) : null}
         </div>
 
         <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-4 text-xs text-slate-600">
           <div className="font-semibold text-slate-800">
-            Production SQLite Persistence on Vercel (Turso libSQL)
+            Persistensi SQLite Produksi di Vercel (Turso libSQL)
           </div>
           <p className="mt-1 leading-relaxed">
-            Locally, this app persists directly to{" "}
+            Secara lokal, aplikasi menyimpan data ke{" "}
             <code className="rounded bg-white px-1.5 py-0.5 font-mono text-slate-800">
               ./data/modern-storage.db
             </code>
-            . On Vercel, add{" "}
+            . Di Vercel, tambahkan variabel{" "}
             <code className="rounded bg-white px-1.5 py-0.5 font-mono text-slate-800">
               TURSO_DATABASE_URL
             </code>{" "}
-            and{" "}
+            dan{" "}
             <code className="rounded bg-white px-1.5 py-0.5 font-mono text-slate-800">
               TURSO_AUTH_TOKEN
             </code>{" "}
-            in Project Settings → Environment Variables to connect a managed
-            Turso SQLite database with zero code changes.
+            di Project Settings → Environment Variables untuk terhubung ke cloud
+            SQLite Turso secara permanen tanpa mengubah kode.
           </p>
         </div>
       </div>
 
-      {/* Role Permissions Overview */}
+      {/* Ringkasan Hak Akses */}
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-2xl border border-indigo-100 bg-white p-5 shadow-2xs">
           <div className="flex items-center gap-2 text-sm font-bold text-indigo-900">
             <ShieldCheck className="h-4 w-4 text-indigo-600" />
-            Administrator Role
+            Peran Administrator
           </div>
           <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
-            <li>• Create, edit, and delete SKUs and retail pricing</li>
-            <li>• Provision and configure warehouses & storage zones</li>
-            <li>• Manage suppliers, purchase orders, and stock movements</li>
-            <li>• Add/deactivate team accounts & export valuation reports</li>
+            <li>• Menambah, mengubah, dan menghapus SKU serta harga retail</li>
+            <li>• Menambah dan mengatur fasilitas gudang & jumlah zona</li>
+            <li>• Mengelola supplier, Purchase Order, dan pergerakan stok</li>
+            <li>• Menambah/menonaktifkan akun tim & mengunduh laporan CSV</li>
           </ul>
         </div>
 
         <div className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-2xs">
           <div className="flex items-center gap-2 text-sm font-bold text-emerald-900">
             <UserCheck className="h-4 w-4 text-emerald-600" />
-            Warehouse Staff Role
+            Peran Staf Gudang
           </div>
           <ul className="mt-3 space-y-1.5 text-xs text-slate-600">
-            <li>• View live stock levels, bin locations, and low-stock alerts</li>
-            <li>• Record inbound receiving, store dispatch, and transfers</li>
-            <li>• Perform cycle-count adjustments & receive Purchase Orders</li>
-            <li>• Protected from deleting master SKUs, sites, or staff users</li>
+            <li>• Memantau stok real-time, lokasi rak, dan peringatan restok</li>
+            <li>• Mencatat stok masuk, keluar ke gerai, dan transfer gudang</li>
+            <li>• Melakukan stock opname & menerima barang Purchase Order</li>
+            <li>• Dilindungi dari penghapusan master SKU, gudang, atau akun</li>
           </ul>
         </div>
       </div>
 
-      {/* Team Management (Admin only) */}
+      {/* Manajemen Tim (Admin) */}
       {me?.role === "admin" ? (
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
             <div>
               <h3 className="text-base font-bold text-slate-900">
-                Team Accounts ({users.length})
+                Akun Tim ({users.length})
               </h3>
               <p className="text-xs text-slate-500">
-                Manage warehouse staff and administrator credentials
+                Kelola kredensial akun staf gudang dan administrator
               </p>
             </div>
             <button
@@ -291,7 +291,7 @@ export default function SettingsPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
             >
               <UserPlus className="h-4 w-4" />
-              Add Team Member
+              Tambah Anggota Tim
             </button>
           </div>
 
@@ -299,11 +299,11 @@ export default function SettingsPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-100 bg-slate-50/70 text-xs font-semibold text-slate-500 uppercase">
                 <tr>
-                  <th className="px-6 py-3">Name & Email</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Assigned Site</th>
+                  <th className="px-6 py-3">Nama & Email</th>
+                  <th className="px-4 py-3">Peran</th>
+                  <th className="px-4 py-3">Gudang Tugas</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-6 py-3 text-right">Action</th>
+                  <th className="px-6 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -317,17 +317,19 @@ export default function SettingsPage() {
                     </td>
                     <td className="px-4 py-3.5">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           u.role === "admin"
                             ? "bg-indigo-50 text-indigo-700"
                             : "bg-emerald-50 text-emerald-700"
                         }`}
                       >
-                        {u.role}
+                        {u.role === "admin" ? "Administrator" : "Staf Gudang"}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-xs text-slate-600">
-                      {u.warehouseName}
+                      {u.warehouseName === "All Warehouses"
+                        ? "Semua Gudang"
+                        : u.warehouseName}
                     </td>
                     <td className="px-4 py-3.5">
                       <span
@@ -335,19 +337,19 @@ export default function SettingsPage() {
                           u.isActive ? "text-emerald-600" : "text-slate-400"
                         }`}
                       >
-                        {u.isActive ? "Active" : "Disabled"}
+                        {u.isActive ? "Aktif" : "Nonaktif"}
                       </span>
                     </td>
                     <td className="px-6 py-3.5 text-right">
                       {u.id === me.id ? (
-                        <span className="text-xs text-slate-400">You</span>
+                        <span className="text-xs text-slate-400">Anda</span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => handleToggleUser(u)}
                           className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                         >
-                          {u.isActive ? "Disable" : "Activate"}
+                          {u.isActive ? "Nonaktifkan" : "Aktifkan"}
                         </button>
                       )}
                     </td>
@@ -359,18 +361,18 @@ export default function SettingsPage() {
         </div>
       ) : (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-          Signed in as <strong>{me?.name}</strong> ({me?.email}) with{" "}
-          <strong>Staff</strong> permissions. Contact an Administrator to manage
-          team accounts or reset system data.
+          Masuk sebagai <strong>{me?.name}</strong> ({me?.email}) dengan hak
+          akses <strong>Staf Gudang</strong>. Hubungi Administrator untuk
+          mengelola akun tim atau mereset data sistem.
         </div>
       )}
 
-      {/* Add User Modal */}
+      {/* Modal Tambah Anggota */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Add Team Member"
-        subtitle="Create a new Admin or Warehouse Staff login."
+        title="Tambah Anggota Tim"
+        subtitle="Buat akun login baru untuk Administrator atau Staf Gudang."
       >
         <form onSubmit={handleAddUser} className="space-y-4">
           {error ? (
@@ -381,7 +383,7 @@ export default function SettingsPage() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Full Name *
+              Nama Lengkap *
             </label>
             <input
               required
@@ -393,7 +395,7 @@ export default function SettingsPage() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Work Email *
+              Email Kerja *
             </label>
             <input
               type="email"
@@ -406,7 +408,7 @@ export default function SettingsPage() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Temporary Password (min 6 chars) *
+              Kata Sandi Sementara (min. 6 karakter) *
             </label>
             <input
               type="password"
@@ -421,7 +423,7 @@ export default function SettingsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Role
+                Peran
               </label>
               <select
                 value={form.role}
@@ -433,13 +435,13 @@ export default function SettingsPage() {
                 }
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500"
               >
-                <option value="staff">Warehouse Staff</option>
+                <option value="staff">Staf Gudang</option>
                 <option value="admin">Administrator</option>
               </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Primary Warehouse
+                Gudang Utama
               </label>
               <select
                 value={form.warehouseId}
@@ -448,7 +450,7 @@ export default function SettingsPage() {
                 }
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500"
               >
-                <option value="">All Warehouses</option>
+                <option value="">Semua Gudang</option>
                 {warehouses.map((w) => (
                   <option key={w.id} value={w.id}>
                     {w.code} — {w.name}
@@ -464,14 +466,14 @@ export default function SettingsPage() {
               onClick={() => setModalOpen(false)}
               className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               disabled={saving}
               className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             >
-              {saving ? "Creating..." : "Create Account"}
+              {saving ? "Membuat..." : "Buat Akun"}
             </button>
           </div>
         </form>

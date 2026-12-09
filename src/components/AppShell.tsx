@@ -29,13 +29,13 @@ interface AppShellProps {
 }
 
 const NAV_ITEMS = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/inventory", label: "Inventory & SKUs", icon: Package },
-  { href: "/warehouses", label: "Warehouses", icon: Warehouse },
-  { href: "/movements", label: "Stock Movements", icon: ArrowLeftRight },
-  { href: "/suppliers", label: "Suppliers & POs", icon: Truck },
-  { href: "/reports", label: "Reports & Export", icon: BarChart3 },
-  { href: "/settings", label: "Team & Settings", icon: Settings },
+  { href: "/", label: "Dasbor", icon: LayoutDashboard },
+  { href: "/inventory", label: "Inventaris & SKU", icon: Package },
+  { href: "/warehouses", label: "Gudang", icon: Warehouse },
+  { href: "/movements", label: "Pergerakan Stok", icon: ArrowLeftRight },
+  { href: "/suppliers", label: "Supplier & PO", icon: Truck },
+  { href: "/reports", label: "Laporan & Ekspor", icon: BarChart3 },
+  { href: "/settings", label: "Tim & Pengaturan", icon: Settings },
 ];
 
 export function AppShell({ user, dbInfo, children }: AppShellProps) {
@@ -77,7 +77,7 @@ export function AppShell({ user, dbInfo, children }: AppShellProps) {
               ModernStorage
             </div>
             <div className="text-[11px] font-medium text-slate-400">
-              Retail Warehouse WMS
+              Sistem Gudang Retail
             </div>
           </div>
         </Link>
@@ -90,10 +90,10 @@ export function AppShell({ user, dbInfo, children }: AppShellProps) {
         </button>
       </div>
 
-      {/* Navigation */}
+      {/* Navigasi */}
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         <div className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-          Operations
+          Operasional
         </div>
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -126,7 +126,7 @@ export function AppShell({ user, dbInfo, children }: AppShellProps) {
         })}
       </nav>
 
-      {/* Database Status Pill */}
+      {/* Status Database */}
       <div className="mx-3 mb-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3">
         <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
           <Database className="h-3.5 w-3.5 text-emerald-400" />
@@ -139,12 +139,14 @@ export function AppShell({ user, dbInfo, children }: AppShellProps) {
             }`}
           />
           <span>
-            {dbInfo.persistent ? "Persistent SQLite" : "Demo Mode (Turso Ready)"}
+            {dbInfo.persistent
+              ? "SQLite Permanen"
+              : "Mode Demo (Siap Turso)"}
           </span>
         </div>
       </div>
 
-      {/* User Footer */}
+      {/* Footer Pengguna */}
       <div className="border-t border-slate-800/80 p-3">
         <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-900/60 px-3 py-2.5">
           <div className="min-w-0">
@@ -157,14 +159,16 @@ export function AppShell({ user, dbInfo, children }: AppShellProps) {
               ) : (
                 <UserCheck className="h-3.5 w-3.5 text-emerald-400" />
               )}
-              <span className="capitalize">{user.role}</span>
+              <span>
+                {user.role === "admin" ? "Administrator" : "Staf Gudang"}
+              </span>
             </div>
           </div>
           <button
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            title="Sign out"
+            title="Keluar"
             className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-800 hover:text-rose-400 disabled:opacity-50"
           >
             <LogOut className="h-4 w-4" />
@@ -176,12 +180,12 @@ export function AppShell({ user, dbInfo, children }: AppShellProps) {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      {/* Desktop Sidebar */}
+      {/* Sidebar Desktop */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-800 lg:block">
         {sidebarContent}
       </aside>
 
-      {/* Mobile Sidebar Overlay */}
+      {/* Overlay Sidebar Mobile */}
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div
@@ -192,16 +196,15 @@ export function AppShell({ user, dbInfo, children }: AppShellProps) {
         </div>
       ) : null}
 
-      {/* Main Content Area */}
+      {/* Konten Utama */}
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        {/* Topbar */}
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
-              aria-label="Open menu"
+              aria-label="Buka menu"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -225,20 +228,19 @@ export function AppShell({ user, dbInfo, children }: AppShellProps) {
               ) : (
                 <UserCheck className="h-3.5 w-3.5" />
               )}
-              {user.role === "admin" ? "Administrator" : "Warehouse Staff"}
+              {user.role === "admin" ? "Administrator" : "Staf Gudang"}
             </span>
             <Link
               href="/movements?new=1"
               className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 sm:text-sm"
             >
               <ArrowLeftRight className="h-4 w-4" />
-              <span className="hidden sm:inline">Record Movement</span>
-              <span className="sm:hidden">Move</span>
+              <span className="hidden sm:inline">Catat Pergerakan</span>
+              <span className="sm:hidden">Catat</span>
             </Link>
           </div>
         </header>
 
-        {/* Page Body */}
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
           {children}
         </main>

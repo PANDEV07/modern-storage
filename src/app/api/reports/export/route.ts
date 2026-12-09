@@ -36,18 +36,18 @@ export async function GET(request: Request) {
       const whMap = new Map(allWarehouses.map((w) => [w.id, w]));
 
       const header = [
-        "Reference",
-        "Date",
-        "Type",
+        "No. Referensi",
+        "Tanggal",
+        "Tipe",
         "SKU",
-        "Product",
-        "From Warehouse",
-        "To Warehouse",
-        "Quantity",
-        "Unit Cost (USD)",
-        "Total Value (USD)",
-        "Performed By",
-        "Notes",
+        "Nama Produk",
+        "Gudang Asal",
+        "Gudang Tujuan",
+        "Jumlah",
+        "Harga Beli (IDR)",
+        "Total Nilai (IDR)",
+        "Petugas",
+        "Catatan",
       ].join(",");
 
       const rows = allMovements.map((m) => {
@@ -98,28 +98,28 @@ export async function GET(request: Request) {
     const header = [
       "SKU",
       "Barcode",
-      "Product Name",
-      "Category",
+      "Nama Produk",
+      "Kategori",
       "Supplier",
-      "Default Aisle",
-      "Unit",
-      "Total Stock",
-      "Reorder Point",
+      "Lokasi Rak",
+      "Satuan",
+      "Total Stok",
+      "Batas Reorder",
       "Status",
-      "Unit Cost (USD)",
-      "Retail Price (USD)",
-      "Cost Valuation (USD)",
-      "Retail Valuation (USD)",
+      "Harga Beli (IDR)",
+      "Harga Jual (IDR)",
+      "Valuasi Modal (IDR)",
+      "Valuasi Retail (IDR)",
     ].join(",");
 
     const rows = allProducts.map((p) => {
       const qty = stockTotals.get(p.id) || 0;
       const status =
         qty === 0
-          ? "OUT OF STOCK"
+          ? "STOK HABIS"
           : qty < p.reorderPoint
-            ? "LOW STOCK"
-            : "IN STOCK";
+            ? "STOK MENIPIS"
+            : "TERSEDIA";
       return [
         csvEscape(p.sku),
         csvEscape(p.barcode),

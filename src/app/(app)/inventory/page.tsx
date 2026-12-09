@@ -52,11 +52,11 @@ interface SupplierOption {
 }
 
 const CATEGORIES = [
-  "Electronics",
-  "Apparel",
-  "Home & Living",
-  "FMCG & Beverages",
-  "Personal Care",
+  "Elektronik",
+  "Pakaian & Fashion",
+  "Rumah Tangga",
+  "Makanan & Minuman",
+  "Perawatan Diri",
 ];
 
 export default function InventoryPage() {
@@ -66,13 +66,11 @@ export default function InventoryPage() {
   const [userRole, setUserRole] = useState<"admin" | "staff">("staff");
   const [loading, setLoading] = useState(true);
 
-  // Filters
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [warehouseFilter, setWarehouseFilter] = useState("");
 
-  // Create / Edit modal
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductRow | null>(null);
   const [formError, setFormError] = useState("");
@@ -81,10 +79,10 @@ export default function InventoryPage() {
     sku: "",
     barcode: "",
     name: "",
-    category: "Electronics",
+    category: "Elektronik",
     unit: "pcs",
-    costPrice: "10",
-    retailPrice: "29.99",
+    costPrice: "100000",
+    retailPrice: "199000",
     reorderPoint: "50",
     supplierId: "",
     aisleLocation: "A-01",
@@ -92,7 +90,6 @@ export default function InventoryPage() {
     initialWarehouseId: "",
   });
 
-  // Quick Inbound/Outbound Modal
   const [moveProduct, setMoveProduct] = useState<ProductRow | null>(null);
   const [moveType, setMoveType] = useState<"inbound" | "outbound">("inbound");
   const [moveWhId, setMoveWhId] = useState("");
@@ -141,12 +138,12 @@ export default function InventoryPage() {
     setFormError("");
     setForm({
       sku: "",
-      barcode: `8901234${Math.floor(100000 + Math.random() * 899999)}`,
+      barcode: `8991234${Math.floor(100000 + Math.random() * 899999)}`,
       name: "",
-      category: "Electronics",
+      category: "Elektronik",
       unit: "pcs",
-      costPrice: "15.00",
-      retailPrice: "39.99",
+      costPrice: "150000",
+      retailPrice: "299000",
       reorderPoint: "60",
       supplierId: suppliers[0] ? String(suppliers[0].id) : "",
       aisleLocation: "A-10",
@@ -212,7 +209,7 @@ export default function InventoryPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setFormError(json.error || "Failed to save SKU");
+        setFormError(json.error || "Gagal menyimpan SKU");
         return;
       }
       setFormOpen(false);
@@ -225,7 +222,7 @@ export default function InventoryPage() {
   async function handleDeleteProduct(p: ProductRow) {
     if (
       !confirm(
-        `Delete SKU ${p.sku} (${p.name})? This also removes its warehouse stock rows.`
+        `Hapus SKU ${p.sku} (${p.name})? Seluruh data stok produk ini di semua gudang juga akan terhapus.`
       )
     ) {
       return;
@@ -233,7 +230,7 @@ export default function InventoryPage() {
     const res = await fetch(`/api/products/${p.id}`, { method: "DELETE" });
     if (!res.ok) {
       const j = await res.json();
-      alert(j.error || "Failed to delete product");
+      alert(j.error || "Gagal menghapus produk");
       return;
     }
     await loadData();
@@ -254,12 +251,16 @@ export default function InventoryPage() {
           fromWarehouseId: moveType === "outbound" ? Number(moveWhId) : null,
           toWarehouseId: moveType === "inbound" ? Number(moveWhId) : null,
           quantity: Number(moveQty),
-          notes: moveNotes || `Quick ${moveType} from inventory catalog`,
+          notes:
+            moveNotes ||
+            (moveType === "inbound"
+              ? "Penerimaan cepat dari katalog inventaris"
+              : "Pengiriman cepat dari katalog inventaris"),
         }),
       });
       const json = await res.json();
       if (!res.ok) {
-        setMoveError(json.error || "Movement failed");
+        setMoveError(json.error || "Gagal mencatat pergerakan");
         return;
       }
       setMoveProduct(null);
@@ -274,15 +275,14 @@ export default function InventoryPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-slate-900">
-            Inventory & SKU Catalog
+            Katalog Inventaris & SKU
           </h2>
           <p className="text-sm text-slate-500">
-            Manage retail SKUs, bin locations, safety thresholds, and
-            multi-warehouse stock counts.
+            Kelola daftar produk retail, lokasi rak, batas reorder, dan sebaran
+            stok di setiap gudang.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -291,7 +291,7 @@ export default function InventoryPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
           >
             <Download className="h-4 w-4" />
-            Export CSV
+            Ekspor CSV
           </a>
           {userRole === "admin" ? (
             <button
@@ -300,7 +300,7 @@ export default function InventoryPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700"
             >
               <Plus className="h-4 w-4" />
-              Add New SKU
+              Tambah SKU Baru
             </button>
           ) : null}
         </div>
@@ -314,7 +314,7 @@ export default function InventoryPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search SKU, barcode, product name, or aisle..."
+            placeholder="Cari SKU, barcode, nama produk, atau rak..."
             className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pr-4 pl-10 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10"
           />
         </div>
@@ -325,7 +325,7 @@ export default function InventoryPage() {
             onChange={(e) => setCategoryFilter(e.target.value)}
             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-500"
           >
-            <option value="all">All Categories</option>
+            <option value="all">Semua Kategori</option>
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -340,7 +340,7 @@ export default function InventoryPage() {
             onChange={(e) => setWarehouseFilter(e.target.value)}
             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-500"
           >
-            <option value="">All Warehouses</option>
+            <option value="">Semua Gudang</option>
             {warehouses.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.code} — {w.name}
@@ -355,32 +355,32 @@ export default function InventoryPage() {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-500"
           >
-            <option value="all">All Statuses</option>
-            <option value="in_stock">In Stock</option>
-            <option value="low_stock">Low Stock</option>
-            <option value="out_of_stock">Out of Stock</option>
+            <option value="all">Semua Status</option>
+            <option value="in_stock">Tersedia</option>
+            <option value="low_stock">Stok Menipis</option>
+            <option value="out_of_stock">Stok Habis</option>
           </select>
         </div>
       </div>
 
-      {/* Summary Strip */}
+      {/* Ringkasan */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
         <div className="flex items-center gap-2">
           <Filter className="h-3.5 w-3.5" />
           <span>
-            Showing <strong className="text-slate-800">{products.length}</strong>{" "}
-            SKUs
+            Menampilkan{" "}
+            <strong className="text-slate-800">{products.length}</strong> SKU
           </span>
           <span>•</span>
           <span className="tabular-nums">
             <strong className="text-slate-800">
               {formatNumber(totalUnitsShown)}
             </strong>{" "}
-            units
+            unit
           </span>
           <span>•</span>
           <span className="tabular-nums">
-            Cost Valuation:{" "}
+            Valuasi Modal:{" "}
             <strong className="text-slate-800">
               {formatCurrency(totalValueShown)}
             </strong>
@@ -388,32 +388,32 @@ export default function InventoryPage() {
         </div>
         {userRole === "staff" ? (
           <span className="text-[11px] text-slate-400">
-            Staff view: You can receive/dispatch stock; Admins manage SKU
-            records.
+            Mode Staf: Anda dapat mencatat stok masuk/keluar; Admin mengelola
+            master SKU.
           </span>
         ) : null}
       </div>
 
-      {/* Inventory Table */}
+      {/* Tabel Inventaris */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200/80 bg-slate-50/80 text-xs font-semibold tracking-wide text-slate-500 uppercase">
               <tr>
-                <th className="px-5 py-3.5">SKU & Product</th>
-                <th className="px-4 py-3.5">Category / Bin</th>
-                <th className="px-4 py-3.5 text-right">On Hand</th>
-                <th className="px-4 py-3.5">Warehouse Split</th>
-                <th className="px-4 py-3.5 text-right">Cost / Retail</th>
+                <th className="px-5 py-3.5">SKU & Produk</th>
+                <th className="px-4 py-3.5">Kategori / Rak</th>
+                <th className="px-4 py-3.5 text-right">Stok Tersedia</th>
+                <th className="px-4 py-3.5">Sebaran Gudang</th>
+                <th className="px-4 py-3.5 text-right">Modal / Jual</th>
                 <th className="px-4 py-3.5">Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <th className="px-5 py-3.5 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading && products.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-slate-400">
-                    Loading inventory catalog...
+                    Memuat katalog inventaris...
                   </td>
                 </tr>
               ) : products.length === 0 ? (
@@ -421,10 +421,10 @@ export default function InventoryPage() {
                   <td colSpan={7} className="px-6 py-12 text-center">
                     <Package className="mx-auto h-8 w-8 text-slate-300" />
                     <p className="mt-2 font-medium text-slate-700">
-                      No matching SKUs found
+                      Tidak ada SKU yang cocok
                     </p>
                     <p className="text-xs text-slate-500">
-                      Try clearing your search or category filter.
+                      Coba ubah kata kunci pencarian atau filter kategori.
                     </p>
                   </td>
                 </tr>
@@ -458,7 +458,7 @@ export default function InventoryPage() {
                           {p.category}
                         </div>
                         <div className="mt-0.5 font-mono text-xs text-slate-400">
-                          Aisle {p.aisleLocation}
+                          Rak {p.aisleLocation}
                         </div>
                       </td>
                       <td className="px-4 py-4 text-right tabular-nums">
@@ -476,7 +476,7 @@ export default function InventoryPage() {
                         <div className="flex flex-wrap gap-1.5">
                           {p.stocks.length === 0 ? (
                             <span className="text-xs text-slate-400">
-                              No stock assigned
+                              Belum ada stok
                             </span>
                           ) : (
                             p.stocks.map((s) => (
@@ -499,7 +499,7 @@ export default function InventoryPage() {
                           {formatCurrency(p.retailPrice)}
                         </div>
                         <div className="text-[11px] text-emerald-600">
-                          {marginPct}% margin
+                          Margin {marginPct}%
                         </div>
                       </td>
                       <td className="px-4 py-4">
@@ -513,10 +513,10 @@ export default function InventoryPage() {
                           }`}
                         >
                           {p.stockStatus === "in_stock"
-                            ? "In Stock"
+                            ? "Tersedia"
                             : p.stockStatus === "low_stock"
-                              ? "Low Stock"
-                              : "Out of Stock"}
+                              ? "Stok Menipis"
+                              : "Stok Habis"}
                         </span>
                       </td>
                       <td className="px-5 py-4 text-right">
@@ -533,7 +533,7 @@ export default function InventoryPage() {
                               setMoveNotes("");
                               setMoveError("");
                             }}
-                            title="Quick Receive / Dispatch"
+                            title="Stok Masuk / Keluar Cepat"
                             className="rounded-lg p-1.5 text-indigo-600 transition-colors hover:bg-indigo-50"
                           >
                             <ArrowDownLeft className="h-4 w-4" />
@@ -543,7 +543,7 @@ export default function InventoryPage() {
                               <button
                                 type="button"
                                 onClick={() => openEditModal(p)}
-                                title="Edit SKU"
+                                title="Ubah SKU"
                                 className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
                               >
                                 <Pencil className="h-4 w-4" />
@@ -551,7 +551,7 @@ export default function InventoryPage() {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteProduct(p)}
-                                title="Delete SKU"
+                                title="Hapus SKU"
                                 className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -569,12 +569,16 @@ export default function InventoryPage() {
         </div>
       </div>
 
-      {/* Add / Edit SKU Modal */}
+      {/* Modal Tambah / Ubah SKU */}
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        title={editingProduct ? `Edit SKU ${editingProduct.sku}` : "Add New Retail SKU"}
-        subtitle="Define pricing, reorder thresholds, and warehouse bin assignment."
+        title={
+          editingProduct
+            ? `Ubah SKU ${editingProduct.sku}`
+            : "Tambah SKU Retail Baru"
+        }
+        subtitle="Atur harga modal/jual, batas reorder, dan penempatan rak gudang."
         maxWidthClass="max-w-2xl"
       >
         <form onSubmit={handleSaveProduct} className="space-y-4">
@@ -587,7 +591,7 @@ export default function InventoryPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                SKU Code *
+                Kode SKU *
               </label>
               <input
                 required
@@ -612,13 +616,13 @@ export default function InventoryPage() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Product Name *
+              Nama Produk *
             </label>
             <input
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. Smart LED Desk Lamp Pro"
+              placeholder="cth. Lampu Meja LED Pintar Pro"
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-indigo-500"
             />
           </div>
@@ -626,7 +630,7 @@ export default function InventoryPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Category *
+                Kategori *
               </label>
               <select
                 value={form.category}
@@ -642,7 +646,7 @@ export default function InventoryPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Unit
+                Satuan
               </label>
               <select
                 value={form.unit}
@@ -652,13 +656,13 @@ export default function InventoryPage() {
                 <option value="pcs">pcs</option>
                 <option value="box">box</option>
                 <option value="pack">pack</option>
-                <option value="carton">carton</option>
-                <option value="pair">pair</option>
+                <option value="karton">karton</option>
+                <option value="pasang">pasang</option>
               </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Default Aisle / Bin
+                Lokasi Rak Default
               </label>
               <input
                 required
@@ -675,11 +679,11 @@ export default function InventoryPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Unit Cost (USD) *
+                Harga Modal (Rp) *
               </label>
               <input
                 type="number"
-                step="0.01"
+                step="500"
                 min="0"
                 required
                 value={form.costPrice}
@@ -691,11 +695,11 @@ export default function InventoryPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Retail Price (USD) *
+                Harga Jual Retail (Rp) *
               </label>
               <input
                 type="number"
-                step="0.01"
+                step="500"
                 min="0"
                 required
                 value={form.retailPrice}
@@ -707,7 +711,7 @@ export default function InventoryPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Reorder Point *
+                Batas Reorder *
               </label>
               <input
                 type="number"
@@ -724,14 +728,14 @@ export default function InventoryPage() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Primary Supplier
+              Supplier Utama
             </label>
             <select
               value={form.supplierId}
               onChange={(e) => setForm({ ...form, supplierId: e.target.value })}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500"
             >
-              <option value="">Unassigned</option>
+              <option value="">Belum ditetapkan</option>
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.code} — {s.name}
@@ -744,7 +748,7 @@ export default function InventoryPage() {
             <div className="grid gap-4 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-indigo-900">
-                  Opening Stock (Optional)
+                  Stok Awal (Opsional)
                 </label>
                 <input
                   type="number"
@@ -758,7 +762,7 @@ export default function InventoryPage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-indigo-900">
-                  Initial Warehouse
+                  Gudang Penyimpanan Awal
                 </label>
                 <select
                   value={form.initialWarehouseId}
@@ -783,7 +787,7 @@ export default function InventoryPage() {
               onClick={() => setFormOpen(false)}
               className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
@@ -791,20 +795,20 @@ export default function InventoryPage() {
               className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             >
               {saving
-                ? "Saving..."
+                ? "Menyimpan..."
                 : editingProduct
-                  ? "Save Changes"
-                  : "Create SKU"}
+                  ? "Simpan Perubahan"
+                  : "Buat SKU"}
             </button>
           </div>
         </form>
       </Modal>
 
-      {/* Quick Inbound / Outbound Modal */}
+      {/* Modal Aksi Stok Cepat */}
       <Modal
         open={Boolean(moveProduct)}
         onClose={() => setMoveProduct(null)}
-        title="Quick Stock Action"
+        title="Aksi Stok Cepat"
         subtitle={
           moveProduct ? `${moveProduct.sku} — ${moveProduct.name}` : undefined
         }
@@ -826,7 +830,7 @@ export default function InventoryPage() {
                   : "border-slate-200 text-slate-600 hover:bg-slate-50"
               }`}
             >
-              + Receive (Inbound)
+              + Stok Masuk (Inbound)
             </button>
             <button
               type="button"
@@ -837,13 +841,13 @@ export default function InventoryPage() {
                   : "border-slate-200 text-slate-600 hover:bg-slate-50"
               }`}
             >
-              - Dispatch (Outbound)
+              - Stok Keluar (Outbound)
             </button>
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Warehouse
+              Gudang
             </label>
             <select
               required
@@ -861,7 +865,7 @@ export default function InventoryPage() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Quantity ({moveProduct?.unit})
+              Jumlah ({moveProduct?.unit})
             </label>
             <input
               type="number"
@@ -875,13 +879,13 @@ export default function InventoryPage() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Reference / Notes
+              Catatan / Referensi
             </label>
             <input
               type="text"
               value={moveNotes}
               onChange={(e) => setMoveNotes(e.target.value)}
-              placeholder="e.g. Store #12 replenishment order"
+              placeholder="cth. Pengiriman pesanan Toko Cabang #12"
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
             />
           </div>
@@ -892,7 +896,7 @@ export default function InventoryPage() {
               onClick={() => setMoveProduct(null)}
               className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
@@ -904,10 +908,10 @@ export default function InventoryPage() {
               }`}
             >
               {saving
-                ? "Processing..."
+                ? "Memproses..."
                 : moveType === "inbound"
-                  ? "Confirm Inbound"
-                  : "Confirm Outbound"}
+                  ? "Konfirmasi Stok Masuk"
+                  : "Konfirmasi Stok Keluar"}
             </button>
           </div>
         </form>

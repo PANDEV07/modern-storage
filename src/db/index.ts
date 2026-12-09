@@ -40,7 +40,7 @@ function resolveDbConfig(): {
       url: "file:/tmp/modern-storage.db",
       info: {
         mode: "vercel-tmp-sqlite",
-        label: "Vercel Ephemeral SQLite (/tmp)",
+        label: "SQLite Sementara Vercel (/tmp)",
         persistent: false,
         urlDisplay: "file:/tmp/modern-storage.db",
       },
@@ -57,7 +57,7 @@ function resolveDbConfig(): {
     url: `file:${dbPath}`,
     info: {
       mode: "local-sqlite",
-      label: "Local SQLite Database",
+      label: "Database SQLite Lokal",
       persistent: true,
       urlDisplay: "file:./data/modern-storage.db",
     },

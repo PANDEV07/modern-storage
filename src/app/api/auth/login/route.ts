@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Please enter a valid email and password." },
+        { error: "Masukkan email dan kata sandi yang valid." },
         { status: 400 }
       );
     }
@@ -36,14 +36,14 @@ export async function POST(request: Request) {
     if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
       metric("auth.login", 1, { outcome: "invalid_credentials" });
       return NextResponse.json(
-        { error: "Invalid email or password." },
+        { error: "Email atau kata sandi salah." },
         { status: 401 }
       );
     }
 
     if (!user.isActive) {
       return NextResponse.json(
-        { error: "This account has been deactivated by an administrator." },
+        { error: "Akun ini telah dinonaktifkan oleh administrator." },
         { status: 403 }
       );
     }

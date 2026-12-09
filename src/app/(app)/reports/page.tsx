@@ -8,7 +8,7 @@ import {
   AlertCircle,
   Warehouse,
 } from "lucide-react";
-import { formatCurrency, formatNumber } from "@/lib/format";
+import { formatCompactCurrency, formatCurrency, formatNumber } from "@/lib/format";
 
 interface ReportDashboard {
   kpis: {
@@ -83,11 +83,11 @@ export default function ReportsPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-slate-900">
-            Inventory Analytics & CSV Reports
+            Analitik Inventaris & Ekspor CSV
           </h2>
           <p className="text-sm text-slate-500">
-            Financial valuation, category concentration, and downloadable audit
-            exports for finance and operations.
+            Valuasi keuangan, distribusi aset per kategori, dan ekspor laporan
+            audit untuk tim keuangan dan operasional.
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
@@ -96,66 +96,67 @@ export default function ReportsPage() {
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700"
           >
             <Download className="h-4 w-4" />
-            Inventory Valuation CSV
+            Unduh Valuasi Stok (CSV)
           </a>
           <a
             href="/api/reports/export?type=movements"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-2xs hover:bg-slate-50"
           >
             <FileSpreadsheet className="h-4 w-4" />
-            Movement Ledger CSV
+            Unduh Riwayat Stok (CSV)
           </a>
         </div>
       </div>
 
-      {/* Financial Summary Cards */}
+      {/* Ringkasan Keuangan */}
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
           <div className="text-xs font-semibold text-slate-500 uppercase">
-            Total Cost Asset Value
+            Total Nilai Aset (Modal)
           </div>
           <div className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
-            {formatCurrency(data.kpis.totalCostValuation)}
+            {formatCompactCurrency(data.kpis.totalCostValuation)}
           </div>
           <div className="mt-1 text-xs text-slate-500">
-            Across {formatNumber(data.kpis.totalUnits)} stocked units
+            {formatCurrency(data.kpis.totalCostValuation)} •{" "}
+            {formatNumber(data.kpis.totalUnits)} unit
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
           <div className="text-xs font-semibold text-slate-500 uppercase">
-            Projected Retail Value
+            Proyeksi Nilai Jual Retail
           </div>
           <div className="mt-2 text-2xl font-bold text-emerald-700 tabular-nums">
-            {formatCurrency(data.kpis.totalRetailValuation)}
+            {formatCompactCurrency(data.kpis.totalRetailValuation)}
           </div>
           <div className="mt-1 text-xs text-slate-500">
-            Full sell-through retail revenue
+            Potensi pendapatan penjualan penuh
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 uppercase">
-              Projected Gross Margin
+              Estimasi Margin Kotor
             </span>
             <TrendingUp className="h-4 w-4 text-indigo-600" />
           </div>
           <div className="mt-2 text-2xl font-bold text-indigo-700 tabular-nums">
-            {formatCurrency(potentialGrossProfit)}
+            {formatCompactCurrency(potentialGrossProfit)}
           </div>
           <div className="mt-1 text-xs text-slate-500">
-            Blended retail margin: <strong>{avgMarginPct}%</strong>
+            Rata-rata margin retail: <strong>{avgMarginPct}%</strong>
           </div>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Category Concentration */}
+        {/* Valuasi per Kategori */}
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs">
           <h3 className="text-base font-bold text-slate-900">
-            Valuation by Retail Category
+            Valuasi per Kategori Produk
           </h3>
           <p className="text-xs text-slate-500">
-            Cost basis capital tied up per department
+            Alokasi nilai modal stok pada masing-masing departemen retail
           </p>
           <div className="mt-5 space-y-4">
             {data.categoryBreakdown.map((cat) => {
@@ -173,7 +174,7 @@ export default function ReportsPage() {
                       {cat.category}
                     </span>
                     <span className="font-mono font-bold text-slate-900 tabular-nums">
-                      {formatCurrency(cat.valuation)} ({share}%)
+                      {formatCompactCurrency(cat.valuation)} ({share}%)
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -183,8 +184,8 @@ export default function ReportsPage() {
                     />
                   </div>
                   <div className="flex justify-between text-[11px] text-slate-400">
-                    <span>{cat.skus} active SKUs</span>
-                    <span>{formatNumber(cat.units)} units on hand</span>
+                    <span>{cat.skus} SKU aktif</span>
+                    <span>{formatNumber(cat.units)} unit tersedia</span>
                   </div>
                 </div>
               );
@@ -192,25 +193,25 @@ export default function ReportsPage() {
           </div>
         </div>
 
-        {/* Warehouse Network Utilization */}
+        {/* Laporan Kapasitas Gudang */}
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs">
           <div className="flex items-center gap-2">
             <Warehouse className="h-4 w-4 text-indigo-600" />
             <h3 className="text-base font-bold text-slate-900">
-              Facility Capacity Report
+              Laporan Kapasitas Fasilitas
             </h3>
           </div>
           <p className="text-xs text-slate-500">
-            Available space vs active inventory footprint
+            Perbandingan kapasitas terpakai dan ruang kosong tiap gudang
           </p>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-100 text-slate-500 uppercase">
                 <tr>
-                  <th className="py-2.5">Warehouse</th>
-                  <th className="py-2.5 text-right">Occupied</th>
-                  <th className="py-2.5 text-right">Free Space</th>
-                  <th className="py-2.5 text-right">Load</th>
+                  <th className="py-2.5">Gudang</th>
+                  <th className="py-2.5 text-right">Terisi</th>
+                  <th className="py-2.5 text-right">Sisa Ruang</th>
+                  <th className="py-2.5 text-right">Beban</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -241,17 +242,18 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      {/* Reorder Recommendations */}
+      {/* Rekomendasi Restok Otomatis */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 text-amber-600" />
             <div>
               <h3 className="text-base font-bold text-slate-900">
-                Automated Reorder Recommendations
+                Rekomendasi Reorder Otomatis
               </h3>
               <p className="text-xs text-slate-500">
-                Suggested replenishment quantities to restore 2x safety buffer
+                Saran jumlah pemesanan ulang untuk memulihkan stok hingga 2x
+                batas aman
               </p>
             </div>
           </div>
@@ -261,11 +263,11 @@ export default function ReportsPage() {
             <thead className="border-b border-slate-100 bg-slate-50/70 text-xs font-semibold text-slate-500 uppercase">
               <tr>
                 <th className="px-6 py-3">SKU</th>
-                <th className="px-4 py-3">Product</th>
+                <th className="px-4 py-3">Produk</th>
                 <th className="px-4 py-3">Supplier</th>
-                <th className="px-4 py-3 text-right">Current</th>
-                <th className="px-4 py-3 text-right">Reorder Point</th>
-                <th className="px-6 py-3 text-right">Suggested Order</th>
+                <th className="px-4 py-3 text-right">Stok Saat Ini</th>
+                <th className="px-4 py-3 text-right">Batas Reorder</th>
+                <th className="px-6 py-3 text-right">Saran Pesan</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -275,7 +277,7 @@ export default function ReportsPage() {
                     colSpan={6}
                     className="px-6 py-8 text-center text-slate-500"
                   >
-                    Inventory levels are healthy across all SKUs.
+                    Seluruh stok SKU berada pada level aman.
                   </td>
                 </tr>
               ) : (
@@ -302,7 +304,7 @@ export default function ReportsPage() {
                         {formatNumber(item.reorderPoint)}
                       </td>
                       <td className="px-6 py-3 text-right font-mono font-bold text-indigo-700 tabular-nums">
-                        +{formatNumber(suggested)} units
+                        +{formatNumber(suggested)} unit
                       </td>
                     </tr>
                   );

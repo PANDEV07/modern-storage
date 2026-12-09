@@ -56,6 +56,13 @@ interface WarehouseOpt {
   name: string;
 }
 
+const PO_STATUS_LABELS: Record<PurchaseOrderRow["status"], string> = {
+  pending: "Menunggu",
+  in_transit: "Dalam Pengiriman",
+  received: "Diterima",
+  cancelled: "Dibatalkan",
+};
+
 export default function SuppliersPage() {
   const [suppliers, setSuppliers] = useState<SupplierRow[]>([]);
   const [orders, setOrders] = useState<PurchaseOrderRow[]>([]);
@@ -143,7 +150,7 @@ export default function SuppliersPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Failed to create PO");
+        setError(json.error || "Gagal membuat Purchase Order");
         return;
       }
       setPoModalOpen(false);
@@ -160,7 +167,7 @@ export default function SuppliersPage() {
     if (
       status === "received" &&
       !confirm(
-        "Mark this Purchase Order as RECEIVED? Stock will automatically be added to the destination warehouse."
+        "Tandai Purchase Order ini sebagai DITERIMA? Stok akan otomatis ditambahkan ke gudang tujuan."
       )
     ) {
       return;
@@ -172,7 +179,7 @@ export default function SuppliersPage() {
     });
     if (!res.ok) {
       const j = await res.json();
-      alert(j.error || "Failed to update PO");
+      alert(j.error || "Gagal memperbarui status PO");
       return;
     }
     await loadData();
@@ -193,7 +200,7 @@ export default function SuppliersPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Failed to add supplier");
+        setError(json.error || "Gagal menambahkan supplier");
         return;
       }
       setSupModalOpen(false);
@@ -215,11 +222,11 @@ export default function SuppliersPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-slate-900">
-            Suppliers & Purchase Orders
+            Supplier & Purchase Order (PO)
           </h2>
           <p className="text-sm text-slate-500">
-            Manage retail vendors and receive inbound purchase orders directly
-            into warehouse stock.
+            Kelola mitra pemasok retail dan terima pesanan pembelian langsung ke
+            dalam stok gudang.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -241,7 +248,7 @@ export default function SuppliersPage() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-2xs hover:bg-slate-50"
             >
               <Plus className="h-4 w-4" />
-              Add Supplier
+              Tambah Supplier
             </button>
           ) : null}
           <button
@@ -253,25 +260,25 @@ export default function SuppliersPage() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700"
           >
             <Plus className="h-4 w-4" />
-            Create Purchase Order
+            Buat Purchase Order
           </button>
         </div>
       </div>
 
-      {/* Purchase Orders Table */}
+      {/* Tabel PO */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <div>
             <h3 className="text-base font-bold text-slate-900">
-              Active & Recent Purchase Orders
+              Daftar Purchase Order Aktif & Selesai
             </h3>
             <p className="text-xs text-slate-500">
-              Clicking &ldquo;Receive Stock&rdquo; automatically increments
-              warehouse inventory and logs an inbound receipt.
+              Menekan tombol &ldquo;Terima Stok&rdquo; akan otomatis menambah
+              stok gudang tujuan dan mencatat transaksi masuk.
             </p>
           </div>
           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-            {orders.length} POs
+            {orders.length} PO
           </span>
         </div>
 
@@ -279,20 +286,20 @@ export default function SuppliersPage() {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-100 bg-slate-50/70 text-xs font-semibold text-slate-500 uppercase">
               <tr>
-                <th className="px-6 py-3">PO Number</th>
+                <th className="px-6 py-3">No. PO</th>
                 <th className="px-4 py-3">Supplier</th>
-                <th className="px-4 py-3">SKU & Destination</th>
-                <th className="px-4 py-3 text-right">Qty / Cost</th>
-                <th className="px-4 py-3">Expected</th>
+                <th className="px-4 py-3">SKU & Gudang Tujuan</th>
+                <th className="px-4 py-3 text-right">Jumlah / Total</th>
+                <th className="px-4 py-3">Estimasi Tiba</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-6 py-3 text-right">Workflow</th>
+                <th className="px-6 py-3 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading && orders.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-10 text-center text-slate-400">
-                    Loading purchase orders...
+                    Memuat data Purchase Order...
                   </td>
                 </tr>
               ) : (
@@ -303,7 +310,7 @@ export default function SuppliersPage() {
                         {po.poNumber}
                       </div>
                       <div className="text-[11px] text-slate-400">
-                        by {po.createdBy}
+                        oleh {po.createdBy}
                       </div>
                     </td>
                     <td className="px-4 py-3.5 font-medium text-slate-800">
@@ -322,7 +329,7 @@ export default function SuppliersPage() {
                     </td>
                     <td className="px-4 py-3.5 text-right tabular-nums">
                       <div className="font-mono font-bold text-slate-900">
-                        {formatNumber(po.quantity)} units
+                        {formatNumber(po.quantity)} unit
                       </div>
                       <div className="text-xs text-slate-500">
                         {formatCurrency(po.totalCost)}
@@ -333,7 +340,7 @@ export default function SuppliersPage() {
                     </td>
                     <td className="px-4 py-3.5">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           po.status === "received"
                             ? "bg-emerald-50 text-emerald-700"
                             : po.status === "in_transit"
@@ -348,7 +355,7 @@ export default function SuppliersPage() {
                         ) : (
                           <Clock className="h-3 w-3" />
                         )}
-                        {po.status.replace("_", " ")}
+                        {PO_STATUS_LABELS[po.status]}
                       </span>
                     </td>
                     <td className="px-6 py-3.5 text-right">
@@ -361,7 +368,7 @@ export default function SuppliersPage() {
                             }
                             className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100"
                           >
-                            Ship
+                            Kirim
                           </button>
                           <button
                             type="button"
@@ -371,7 +378,7 @@ export default function SuppliersPage() {
                             className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
                           >
                             <PackageCheck className="h-3.5 w-3.5" />
-                            Receive
+                            Terima
                           </button>
                         </div>
                       ) : po.status === "in_transit" ? (
@@ -381,10 +388,10 @@ export default function SuppliersPage() {
                           className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
                         >
                           <PackageCheck className="h-3.5 w-3.5" />
-                          Receive Stock
+                          Terima Stok
                         </button>
                       ) : (
-                        <span className="text-xs text-slate-400">Closed</span>
+                        <span className="text-xs text-slate-400">Selesai</span>
                       )}
                     </td>
                   </tr>
@@ -395,10 +402,10 @@ export default function SuppliersPage() {
         </div>
       </div>
 
-      {/* Suppliers Directory */}
+      {/* Direktori Supplier */}
       <div>
         <h3 className="mb-3 text-base font-bold text-slate-900">
-          Verified Retail Suppliers ({suppliers.length})
+          Daftar Supplier Terverifikasi ({suppliers.length})
         </h3>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {suppliers.map((s) => (
@@ -421,13 +428,13 @@ export default function SuppliersPage() {
                   </div>
                 </div>
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                  {s.leadTimeDays}d lead
+                  Lead {s.leadTimeDays} hari
                 </span>
               </div>
 
               <div className="mt-4 space-y-1.5 text-xs text-slate-600">
                 <div className="font-medium text-slate-800">
-                  Contact: {s.contactPerson}
+                  PIC: {s.contactPerson}
                 </div>
                 <div className="flex items-center gap-1.5 text-slate-500">
                   <Mail className="h-3.5 w-3.5" />
@@ -441,11 +448,11 @@ export default function SuppliersPage() {
 
               <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
                 <span className="text-slate-500">
-                  <strong className="text-slate-800">{s.skuCount}</strong>{" "}
-                  supplied SKUs
+                  <strong className="text-slate-800">{s.skuCount}</strong> SKU
+                  dipasok
                 </span>
                 <span className="font-medium text-indigo-600">
-                  {s.openPoCount} open POs
+                  {s.openPoCount} PO aktif
                 </span>
               </div>
             </div>
@@ -453,12 +460,12 @@ export default function SuppliersPage() {
         </div>
       </div>
 
-      {/* Create PO Modal */}
+      {/* Modal Buat PO */}
       <Modal
         open={poModalOpen}
         onClose={() => setPoModalOpen(false)}
-        title="Create Purchase Order"
-        subtitle="Schedule incoming inventory replenishment from a supplier."
+        title="Buat Purchase Order"
+        subtitle="Jadwalkan pemesanan stok baru dari supplier ke gudang tujuan."
       >
         <form onSubmit={handleCreatePO} className="space-y-4">
           {error ? (
@@ -469,7 +476,7 @@ export default function SuppliersPage() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Product / SKU *
+              Produk / SKU *
             </label>
             <select
               required
@@ -517,7 +524,7 @@ export default function SuppliersPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Destination Warehouse *
+                Gudang Tujuan *
               </label>
               <select
                 required
@@ -539,7 +546,7 @@ export default function SuppliersPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Order Quantity *
+                Jumlah Pesanan *
               </label>
               <input
                 type="number"
@@ -554,7 +561,7 @@ export default function SuppliersPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Expected Arrival *
+                Estimasi Tiba *
               </label>
               <input
                 type="date"
@@ -569,7 +576,7 @@ export default function SuppliersPage() {
           </div>
 
           <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
-            <span className="text-slate-600">Estimated PO Total</span>
+            <span className="text-slate-600">Estimasi Total PO</span>
             <span className="font-mono text-base font-bold text-slate-900">
               {formatCurrency(estimatedPoCost)}
             </span>
@@ -581,25 +588,25 @@ export default function SuppliersPage() {
               onClick={() => setPoModalOpen(false)}
               className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               disabled={saving}
               className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             >
-              {saving ? "Creating..." : "Create PO"}
+              {saving ? "Membuat..." : "Buat PO"}
             </button>
           </div>
         </form>
       </Modal>
 
-      {/* Add Supplier Modal */}
+      {/* Modal Tambah Supplier */}
       <Modal
         open={supModalOpen}
         onClose={() => setSupModalOpen(false)}
-        title="Add Retail Supplier"
-        subtitle="Register a vendor for procurement and automated lead-time tracking."
+        title="Tambah Supplier Retail"
+        subtitle="Daftarkan pemasok barang baru beserta estimasi waktu pengiriman."
       >
         <form onSubmit={handleCreateSupplier} className="space-y-4">
           {error ? (
@@ -611,7 +618,7 @@ export default function SuppliersPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Supplier Code *
+                Kode Supplier *
               </label>
               <input
                 required
@@ -624,7 +631,7 @@ export default function SuppliersPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Lead Time (Days) *
+                Lead Time (Hari) *
               </label>
               <input
                 type="number"
@@ -641,7 +648,7 @@ export default function SuppliersPage() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Company Name *
+              Nama Perusahaan *
             </label>
             <input
               required
@@ -653,7 +660,7 @@ export default function SuppliersPage() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Contact Person *
+              Nama PIC / Kontak *
             </label>
             <input
               required
@@ -682,7 +689,7 @@ export default function SuppliersPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Phone *
+                No. Telepon *
               </label>
               <input
                 required
@@ -701,14 +708,14 @@ export default function SuppliersPage() {
               onClick={() => setSupModalOpen(false)}
               className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               disabled={saving}
               className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             >
-              {saving ? "Adding..." : "Save Supplier"}
+              {saving ? "Menyimpan..." : "Simpan Supplier"}
             </button>
           </div>
         </form>

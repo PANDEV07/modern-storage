@@ -90,14 +90,13 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Quick Restock modal state
   const [restockItem, setRestockItem] = useState<
     DashboardData["lowStockAlerts"][number] | null
   >(null);
   const [restockWarehouseId, setRestockWarehouseId] = useState<string>("");
   const [restockQty, setRestockQty] = useState<string>("100");
   const [restockNotes, setRestockNotes] = useState<string>(
-    "Quick replenishment from dashboard alert"
+    "Restok cepat dari peringatan dasbor"
   );
   const [submitting, setSubmitting] = useState(false);
 
@@ -106,14 +105,14 @@ export default function DashboardPage() {
     setError("");
     try {
       const res = await fetch("/api/dashboard", { cache: "no-store" });
-      if (!res.ok) throw new Error("Failed to load dashboard");
+      if (!res.ok) throw new Error("Gagal memuat data dasbor");
       const json: DashboardData = await res.json();
       setData(json);
       if (json.warehouseUtilization.length > 0 && !restockWarehouseId) {
         setRestockWarehouseId(String(json.warehouseUtilization[0].id));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error loading dashboard");
+      setError(e instanceof Error ? e.message : "Terjadi kesalahan memuat dasbor");
     } finally {
       setLoading(false);
     }
@@ -141,7 +140,7 @@ export default function DashboardPage() {
       });
       if (!res.ok) {
         const err = await res.json();
-        alert(err.error || "Failed to record restock");
+        alert(err.error || "Gagal mencatat restok");
         return;
       }
       setRestockItem(null);
@@ -173,14 +172,14 @@ export default function DashboardPage() {
   if (error || !data) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800">
-        <p className="font-semibold">Unable to load dashboard</p>
+        <p className="font-semibold">Tidak dapat memuat dasbor</p>
         <p className="mt-1 text-sm">{error}</p>
         <button
           type="button"
           onClick={loadDashboard}
           className="mt-4 rounded-xl bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700"
         >
-          Retry
+          Coba Lagi
         </button>
       </div>
     );
@@ -193,15 +192,15 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header Row */}
+      {/* Header */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-slate-900">
-            Warehouse Operations Overview
+            Ringkasan Operasional Gudang
           </h2>
           <p className="text-sm text-slate-500">
-            Real-time retail inventory valuation, occupancy, and replenishment
-            alerts.
+            Pantauan real-time valuasi stok retail, kapasitas gudang, dan
+            peringatan restok.
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -211,24 +210,24 @@ export default function DashboardPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
+            Muat Ulang
           </button>
           <Link
             href="/inventory"
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
           >
-            Browse SKUs
+            Lihat Katalog SKU
             <ChevronRight className="h-4 w-4" />
           </Link>
         </div>
       </div>
 
-      {/* KPI Cards */}
+      {/* Kartu KPI */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-              Total Stock Units
+              Total Unit Stok
             </span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
               <Package className="h-5 w-5" />
@@ -239,17 +238,17 @@ export default function DashboardPage() {
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-xs text-slate-500">
             <span className="font-medium text-slate-700">
-              {data.kpis.totalSkus} SKUs
+              {data.kpis.totalSkus} SKU
             </span>
             <span>•</span>
-            <span>{data.kpis.overallUtilizationPct}% network capacity</span>
+            <span>{data.kpis.overallUtilizationPct}% kapasitas jaringan</span>
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-              Inventory Valuation
+              Valuasi Inventaris
             </span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
               <DollarSign className="h-5 w-5" />
@@ -259,7 +258,7 @@ export default function DashboardPage() {
             {formatCompactCurrency(data.kpis.totalCostValuation)}
           </div>
           <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
-            <span>Retail value:</span>
+            <span>Nilai jual retail:</span>
             <span className="font-semibold text-emerald-700 tabular-nums">
               {formatCompactCurrency(data.kpis.totalRetailValuation)}
             </span>
@@ -269,7 +268,7 @@ export default function DashboardPage() {
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-              Stockout Alerts
+              Peringatan Stok
             </span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
               <AlertTriangle className="h-5 w-5" />
@@ -280,16 +279,16 @@ export default function DashboardPage() {
               {data.kpis.lowStockCount + data.kpis.outOfStockCount}
             </span>
             <span className="text-xs font-medium text-slate-500">
-              SKUs need attention
+              SKU perlu restok
             </span>
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-xs">
             <span className="font-semibold text-rose-600">
-              {data.kpis.outOfStockCount} out of stock
+              {data.kpis.outOfStockCount} habis
             </span>
             <span className="text-slate-300">•</span>
             <span className="font-medium text-amber-600">
-              {data.kpis.lowStockCount} low stock
+              {data.kpis.lowStockCount} menipis
             </span>
           </div>
         </div>
@@ -297,7 +296,7 @@ export default function DashboardPage() {
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-              Active Warehouses
+              Gudang Aktif
             </span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
               <Warehouse className="h-5 w-5" />
@@ -309,34 +308,34 @@ export default function DashboardPage() {
           <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
             <Clock className="h-3.5 w-3.5 text-indigo-500" />
             <span>
-              {data.kpis.pendingPoCount} open POs (
-              {formatNumber(data.kpis.pendingPoUnits)} units)
+              {data.kpis.pendingPoCount} PO aktif (
+              {formatNumber(data.kpis.pendingPoUnits)} unit)
             </span>
           </div>
         </div>
       </div>
 
-      {/* Middle Analytics Row: Movement Trend Chart + Warehouse Utilization */}
+      {/* Grafik Aliran Stok + Kapasitas Gudang */}
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* 10-Day Inbound vs Outbound Flow */}
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-semibold text-slate-900">
-                10-Day Stock Flow
+                Aliran Stok 10 Hari Terakhir
               </h3>
               <p className="text-xs text-slate-500">
-                Daily inbound receiving vs outbound retail dispatch volume
+                Perbandingan volume barang masuk (inbound) dan keluar (outbound)
+                harian
               </p>
             </div>
             <div className="flex items-center gap-4 text-xs font-medium">
               <span className="flex items-center gap-1.5 text-slate-600">
                 <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" />
-                Inbound
+                Stok Masuk
               </span>
               <span className="flex items-center gap-1.5 text-slate-600">
                 <span className="h-2.5 w-2.5 rounded-xs bg-indigo-500" />
-                Outbound
+                Stok Keluar
               </span>
             </div>
           </div>
@@ -356,14 +355,13 @@ export default function DashboardPage() {
                   key={day.date}
                   className="group relative flex h-full flex-1 flex-col items-center justify-end gap-2"
                 >
-                  {/* Hover Tooltip */}
                   <div className="pointer-events-none absolute -top-2 z-10 hidden -translate-y-full rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] whitespace-nowrap text-white shadow-lg group-hover:block">
                     <div className="font-semibold">{day.label}</div>
                     <div className="text-emerald-300">
-                      In: {formatNumber(day.inbound)}
+                      Masuk: {formatNumber(day.inbound)}
                     </div>
                     <div className="text-indigo-300">
-                      Out: {formatNumber(day.outbound)}
+                      Keluar: {formatNumber(day.outbound)}
                     </div>
                   </div>
                   <div className="flex h-full w-full items-end justify-center gap-1 px-0.5">
@@ -392,22 +390,22 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Warehouse Capacity Utilization */}
+        {/* Okupansi Gudang */}
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-base font-semibold text-slate-900">
-                Warehouse Occupancy
+                Okupansi Gudang
               </h3>
               <p className="text-xs text-slate-500">
-                Unit utilization across locations
+                Pemakaian kapasitas di seluruh lokasi
               </p>
             </div>
             <Link
               href="/warehouses"
               className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
             >
-              Manage
+              Kelola
             </Link>
           </div>
 
@@ -444,10 +442,10 @@ export default function DashboardPage() {
                   <div className="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
                     <span>
                       {formatNumber(wh.occupied)} / {formatNumber(wh.capacity)}{" "}
-                      units
+                      unit
                     </span>
                     <span>
-                      {wh.activeSkus} SKUs •{" "}
+                      {wh.activeSkus} SKU •{" "}
                       <span
                         className={
                           wh.status === "active"
@@ -455,7 +453,7 @@ export default function DashboardPage() {
                             : "text-amber-600"
                         }
                       >
-                        {wh.status}
+                        {wh.status === "active" ? "Aktif" : "Pemeliharaan"}
                       </span>
                     </span>
                   </div>
@@ -466,27 +464,26 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Bottom Operational Row: Low Stock Alert Queue + Recent Movements */}
+      {/* Antrean Peringatan Stok + Pergerakan Terbaru */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Low Stock Alert Queue */}
         <div className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
           <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
             <div>
               <h3 className="text-base font-semibold text-slate-900">
-                Replenishment Alert Queue
+                Antrean Restok Mendesak
               </h3>
               <p className="text-xs text-slate-500">
-                SKUs currently below safety reorder threshold
+                SKU yang berada di bawah batas aman (reorder point)
               </p>
             </div>
             <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
-              {data.lowStockAlerts.length} alerts
+              {data.lowStockAlerts.length} peringatan
             </span>
           </div>
 
           {data.lowStockAlerts.length === 0 ? (
             <div className="p-8 text-center text-sm text-slate-500">
-              All SKUs are above their safety reorder threshold.
+              Seluruh SKU berada di atas batas aman stok.
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
@@ -508,19 +505,20 @@ export default function DashboardPage() {
                         }`}
                       >
                         {item.status === "out_of_stock"
-                          ? "Out of Stock"
-                          : "Low Stock"}
+                          ? "Stok Habis"
+                          : "Stok Menipis"}
                       </span>
                     </div>
                     <div className="mt-0.5 truncate text-sm font-medium text-slate-900">
                       {item.name}
                     </div>
                     <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
-                      On hand:{" "}
+                      Tersedia:{" "}
                       <span className="font-semibold text-slate-800">
-                        {item.currentStock}
+                        {formatNumber(item.currentStock)}
                       </span>{" "}
-                      / Reorder at {item.reorderPoint} • {item.supplierName}
+                      / Batas {formatNumber(item.reorderPoint)} •{" "}
+                      {item.supplierName}
                     </div>
                   </div>
                   <button
@@ -536,7 +534,7 @@ export default function DashboardPage() {
                     className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Quick Restock
+                    Restok Cepat
                   </button>
                 </div>
               ))}
@@ -544,22 +542,22 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* Recent Stock Movements */}
+        {/* Pergerakan Terbaru */}
         <div className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
           <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
             <div>
               <h3 className="text-base font-semibold text-slate-900">
-                Recent Stock Movements
+                Pergerakan Stok Terbaru
               </h3>
               <p className="text-xs text-slate-500">
-                Latest inbound, outbound, and transfer events
+                Transaksi masuk, keluar, transfer, dan penyesuaian terakhir
               </p>
             </div>
             <Link
               href="/movements"
               className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
             >
-              View Ledger
+              Lihat Riwayat
             </Link>
           </div>
 
@@ -633,22 +631,22 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Category Valuation Strip */}
+      {/* Valuasi per Kategori */}
       <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-base font-semibold text-slate-900">
-              Inventory Value by Retail Category
+              Nilai Inventaris per Kategori Retail
             </h3>
             <p className="text-xs text-slate-500">
-              Cost-basis stock valuation across product lines
+              Valuasi stok berdasarkan harga modal di setiap lini produk
             </p>
           </div>
           <Link
             href="/reports"
             className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
           >
-            Full Reports
+            Laporan Lengkap
           </Link>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -660,22 +658,22 @@ export default function DashboardPage() {
               <div className="text-xs font-semibold text-slate-500">
                 {cat.category}
               </div>
-              <div className="mt-1.5 text-lg font-bold text-slate-900 tabular-nums">
-                {formatCurrency(cat.valuation)}
+              <div className="mt-1.5 text-base font-bold text-slate-900 tabular-nums">
+                {formatCompactCurrency(cat.valuation)}
               </div>
               <div className="mt-1 text-xs text-slate-500 tabular-nums">
-                {formatNumber(cat.units)} units • {cat.skus} SKUs
+                {formatNumber(cat.units)} unit • {cat.skus} SKU
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Quick Restock Modal */}
+      {/* Modal Restok Cepat */}
       <Modal
         open={Boolean(restockItem)}
         onClose={() => setRestockItem(null)}
-        title="Quick Inbound Restock"
+        title="Restok Masuk Cepat"
         subtitle={
           restockItem ? `${restockItem.sku} — ${restockItem.name}` : undefined
         }
@@ -683,7 +681,7 @@ export default function DashboardPage() {
         <form onSubmit={handleQuickRestock} className="space-y-4">
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Destination Warehouse
+              Gudang Tujuan
             </label>
             <select
               required
@@ -701,7 +699,7 @@ export default function DashboardPage() {
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Inbound Quantity
+              Jumlah Masuk
             </label>
             <input
               type="number"
@@ -715,7 +713,7 @@ export default function DashboardPage() {
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Notes
+              Catatan
             </label>
             <input
               type="text"
@@ -731,14 +729,14 @@ export default function DashboardPage() {
               onClick={() => setRestockItem(null)}
               className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
               className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
-              {submitting ? "Receiving..." : "Receive Stock"}
+              {submitting ? "Memproses..." : "Terima Stok"}
             </button>
           </div>
         </form>

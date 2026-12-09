@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ModernStorage — Retail Warehouse & Inventory Management",
+  title: "ModernStorage — Sistem Manajemen Gudang & Stok Retail",
   description:
-    "Multi-warehouse retail inventory control, stock movements, purchase orders, and real-time valuation powered by SQLite and Next.js.",
+    "Kontrol inventaris multi-gudang, pergerakan stok, purchase order, dan valuasi real-time untuk perusahaan retail.",
 };
 
 export default function RootLayout({
@@ -13,7 +13,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="id">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link

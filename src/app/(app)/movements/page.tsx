@@ -47,6 +47,17 @@ interface OptionWarehouse {
   status: string;
 }
 
+const TYPE_LABELS: Record<
+  "all" | "inbound" | "outbound" | "transfer" | "adjustment",
+  string
+> = {
+  all: "Semua",
+  inbound: "Masuk (Inbound)",
+  outbound: "Keluar (Outbound)",
+  transfer: "Transfer",
+  adjustment: "Penyesuaian",
+};
+
 function MovementsContent() {
   const searchParams = useSearchParams();
   const [movements, setMovements] = useState<MovementRow[]>([]);
@@ -54,12 +65,10 @@ function MovementsContent() {
   const [warehouses, setWarehouses] = useState<OptionWarehouse[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Filters
   const [typeFilter, setTypeFilter] = useState("all");
   const [warehouseFilter, setWarehouseFilter] = useState("");
   const [search, setSearch] = useState("");
 
-  // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -154,7 +163,7 @@ function MovementsContent() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Failed to record movement");
+        setError(json.error || "Gagal mencatat pergerakan stok");
         return;
       }
 
@@ -171,11 +180,11 @@ function MovementsContent() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-slate-900">
-            Stock Movements Ledger
+            Riwayat Pergerakan Stok
           </h2>
           <p className="text-sm text-slate-500">
-            Complete audit trail of receiving, store dispatches, inter-warehouse
-            transfers, and cycle-count adjustments.
+            Catatan lengkap barang masuk, pengiriman ke gerai, transfer
+            antar-gudang, dan penyesuaian stock opname.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -184,7 +193,7 @@ function MovementsContent() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-2xs hover:bg-slate-50"
           >
             <Download className="h-4 w-4" />
-            Export CSV
+            Ekspor CSV
           </a>
           <button
             type="button"
@@ -195,12 +204,12 @@ function MovementsContent() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700"
           >
             <Plus className="h-4 w-4" />
-            Record Movement
+            Catat Pergerakan
           </button>
         </div>
       </div>
 
-      {/* Filters */}
+      {/* Filter */}
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-1.5">
           {(["all", "inbound", "outbound", "transfer", "adjustment"] as const).map(
@@ -209,13 +218,13 @@ function MovementsContent() {
                 key={t}
                 type="button"
                 onClick={() => setTypeFilter(t)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                   typeFilter === t
                     ? "bg-slate-900 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
-                {t}
+                {TYPE_LABELS[t]}
               </button>
             )
           )}
@@ -227,7 +236,7 @@ function MovementsContent() {
             onChange={(e) => setWarehouseFilter(e.target.value)}
             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-500"
           >
-            <option value="">All Warehouses</option>
+            <option value="">Semua Gudang</option>
             {warehouses.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.code} — {w.name}
@@ -241,39 +250,39 @@ function MovementsContent() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search ref, SKU, staff..."
+              placeholder="Cari no. ref, SKU, petugas..."
               className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2 pr-3 pl-9 text-sm outline-none focus:border-indigo-500 focus:bg-white sm:w-56"
             />
           </div>
         </div>
       </div>
 
-      {/* Table */}
+      {/* Tabel */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200/80 bg-slate-50/80 text-xs font-semibold text-slate-500 uppercase">
               <tr>
-                <th className="px-5 py-3.5">Reference & Date</th>
-                <th className="px-4 py-3.5">Type</th>
-                <th className="px-4 py-3.5">Product</th>
-                <th className="px-4 py-3.5">Route</th>
-                <th className="px-4 py-3.5 text-right">Quantity</th>
-                <th className="px-4 py-3.5 text-right">Est. Value</th>
-                <th className="px-5 py-3.5">Operator & Notes</th>
+                <th className="px-5 py-3.5">Referensi & Waktu</th>
+                <th className="px-4 py-3.5">Tipe</th>
+                <th className="px-4 py-3.5">Produk</th>
+                <th className="px-4 py-3.5">Rute</th>
+                <th className="px-4 py-3.5 text-right">Jumlah</th>
+                <th className="px-4 py-3.5 text-right">Estimasi Nilai</th>
+                <th className="px-5 py-3.5">Petugas & Catatan</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading && movements.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-slate-400">
-                    Loading movement ledger...
+                    Memuat riwayat pergerakan stok...
                   </td>
                 </tr>
               ) : movements.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-slate-400">
-                    No stock movements match your filters.
+                    Tidak ada transaksi pergerakan stok yang sesuai filter.
                   </td>
                 </tr>
               ) : (
@@ -283,21 +292,25 @@ function MovementsContent() {
                       cls: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20",
                       icon: ArrowDownLeft,
                       sign: "+",
+                      label: "Masuk",
                     },
                     outbound: {
                       cls: "bg-rose-50 text-rose-700 ring-1 ring-rose-600/20",
                       icon: ArrowUpRight,
                       sign: "-",
+                      label: "Keluar",
                     },
                     transfer: {
                       cls: "bg-sky-50 text-sky-700 ring-1 ring-sky-600/20",
                       icon: ArrowLeftRight,
                       sign: "",
+                      label: "Transfer",
                     },
                     adjustment: {
                       cls: "bg-amber-50 text-amber-700 ring-1 ring-amber-600/20",
                       icon: SlidersHorizontal,
                       sign: m.quantity > 0 ? "+" : "",
+                      label: "Opname",
                     },
                   }[m.type];
 
@@ -315,10 +328,10 @@ function MovementsContent() {
                       </td>
                       <td className="px-4 py-3.5">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${badge.cls}`}
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.cls}`}
                         >
                           <Icon className="h-3 w-3" />
-                          {m.type}
+                          {badge.label}
                         </span>
                       </td>
                       <td className="px-4 py-3.5">
@@ -342,7 +355,7 @@ function MovementsContent() {
                             <strong className="font-mono text-slate-800">
                               {m.fromWarehouseCode}
                             </strong>{" "}
-                            → Retail Store
+                            → Gerai Retail
                           </span>
                         ) : m.type === "transfer" ? (
                           <span>
@@ -356,7 +369,7 @@ function MovementsContent() {
                           </span>
                         ) : (
                           <span>
-                            Cycle Count @{" "}
+                            Stock Opname @{" "}
                             <strong className="font-mono text-slate-800">
                               {m.toWarehouseCode}
                             </strong>
@@ -392,12 +405,12 @@ function MovementsContent() {
         </div>
       </div>
 
-      {/* Record Movement Modal */}
+      {/* Modal Catat Pergerakan */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Record Stock Movement"
-        subtitle="Atomically updates warehouse stock balances and writes to the audit ledger."
+        title="Catat Pergerakan Stok"
+        subtitle="Memperbarui saldo stok gudang secara otomatis sekaligus menyimpan catatan audit."
       >
         <form onSubmit={handleRecord} className="space-y-4">
           {error ? (
@@ -408,15 +421,15 @@ function MovementsContent() {
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Movement Type
+              Jenis Transaksi
             </label>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {(
                 [
-                  { id: "inbound", label: "Inbound" },
-                  { id: "outbound", label: "Outbound" },
+                  { id: "inbound", label: "Stok Masuk" },
+                  { id: "outbound", label: "Stok Keluar" },
                   { id: "transfer", label: "Transfer" },
-                  { id: "adjustment", label: "Adjust (+/-)" },
+                  { id: "adjustment", label: "Opname (+/-)" },
                 ] as const
               ).map((opt) => (
                 <button
@@ -437,7 +450,7 @@ function MovementsContent() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Product / SKU *
+              Produk / SKU *
             </label>
             <select
               required
@@ -456,7 +469,7 @@ function MovementsContent() {
           {form.type === "outbound" || form.type === "transfer" ? (
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Source Warehouse *
+                Gudang Asal *
               </label>
               <select
                 required
@@ -481,8 +494,8 @@ function MovementsContent() {
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
                 {form.type === "adjustment"
-                  ? "Target Warehouse *"
-                  : "Destination Warehouse *"}
+                  ? "Lokasi Gudang *"
+                  : "Gudang Tujuan *"}
               </label>
               <select
                 required
@@ -505,8 +518,8 @@ function MovementsContent() {
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
                 {form.type === "adjustment"
-                  ? "Adjustment Delta (e.g. -5 or +12) *"
-                  : "Quantity *"}
+                  ? "Selisih Penyesuaian (cth. -5 atau +12) *"
+                  : "Jumlah Unit *"}
               </label>
               <input
                 type="number"
@@ -519,7 +532,7 @@ function MovementsContent() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Reference No. (Auto if empty)
+                No. Referensi (Otomatis jika kosong)
               </label>
               <input
                 type="text"
@@ -527,7 +540,7 @@ function MovementsContent() {
                 onChange={(e) =>
                   setForm({ ...form, referenceNo: e.target.value })
                 }
-                placeholder="e.g. DO-2026-9001"
+                placeholder="cth. DO-2026-9001"
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-sm outline-none focus:border-indigo-500"
               />
             </div>
@@ -535,13 +548,13 @@ function MovementsContent() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Notes / Reason
+              Catatan / Keterangan
             </label>
             <input
               type="text"
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="e.g. Retail store #04 weekly dispatch"
+              placeholder="cth. Pengiriman mingguan ke Gerai Cabang #04"
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
             />
           </div>
@@ -552,14 +565,14 @@ function MovementsContent() {
               onClick={() => setModalOpen(false)}
               className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
               className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             >
-              {submitting ? "Recording..." : "Submit Movement"}
+              {submitting ? "Menyimpan..." : "Simpan Transaksi"}
             </button>
           </div>
         </form>

@@ -32,13 +32,13 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Sign in failed");
+        setError(data.error || "Gagal masuk ke akun");
         return;
       }
       router.push("/");
       router.refresh();
     } catch {
-      setError("Network error while signing in.");
+      setError("Terjadi gangguan jaringan saat masuk.");
     } finally {
       setLoading(false);
     }
@@ -62,7 +62,7 @@ export default function LoginPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      {/* Left Brand / Value Showcase */}
+      {/* Panel Kiri — Branding */}
       <div className="relative hidden flex-col justify-between overflow-hidden bg-slate-950 p-12 text-white lg:flex">
         <div className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-indigo-600/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-emerald-500/15 blur-3xl" />
@@ -74,7 +74,7 @@ export default function LoginPage() {
           <div>
             <div className="text-lg font-bold tracking-tight">ModernStorage</div>
             <div className="text-xs text-slate-400">
-              Enterprise Retail Warehouse Management
+              Manajemen Gudang & Inventaris Retail
             </div>
           </div>
         </div>
@@ -82,43 +82,44 @@ export default function LoginPage() {
         <div className="relative max-w-lg space-y-6">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-300">
             <Database className="h-3.5 w-3.5" />
-            Powered by SQLite / Turso libSQL & Tailwind CSS
+            Didukung SQLite / Turso libSQL & Tailwind CSS
           </div>
           <h1 className="text-4xl leading-tight font-bold tracking-tight text-white">
-            Precision stock control across every retail warehouse.
+            Kontrol stok presisi untuk seluruh jaringan gudang retail Anda.
           </h1>
           <p className="text-base leading-relaxed text-slate-400">
-            Monitor multi-site occupancy, automate inbound purchase orders,
-            rebalance stock between distribution hubs, and prevent retail
-            stockouts from one unified command center.
+            Pantau kapasitas multi-gudang, kelola penerimaan Purchase Order,
+            lakukan transfer barang antar-cabang, dan cegah kehabisan stok dari
+            satu dasbor terpadu.
           </p>
 
           <div className="grid grid-cols-2 gap-4 pt-4">
             <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
               <Warehouse className="h-5 w-5 text-indigo-400" />
-              <div className="mt-3 text-xl font-bold">Multi-Warehouse</div>
+              <div className="mt-3 text-xl font-bold">Multi-Gudang</div>
               <div className="mt-1 text-xs text-slate-400">
-                Real-time bin tracking, capacity meters & instant inter-site
-                transfers
+                Pelacakan rak real-time, indikator kapasitas & transfer
+                antar-gudang instan
               </div>
             </div>
             <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
               <TrendingUp className="h-5 w-5 text-emerald-400" />
-              <div className="mt-3 text-xl font-bold">Live Valuation</div>
+              <div className="mt-3 text-xl font-bold">Valuasi Real-Time</div>
               <div className="mt-1 text-xs text-slate-400">
-                Automated reorder thresholds, PO receiving & CSV audit exports
+                Peringatan batas stok menipis, penerimaan PO & ekspor laporan
+                CSV
               </div>
             </div>
           </div>
         </div>
 
         <div className="relative text-xs text-slate-500">
-          © {new Date().getFullYear()} ModernStorage WMS. Built for modern
-          retail supply chains.
+          © {new Date().getFullYear()} ModernStorage WMS. Dirancang untuk rantai
+          pasok retail modern.
         </div>
       </div>
 
-      {/* Right Sign-In Panel */}
+      {/* Panel Kanan — Form Masuk */}
       <div className="flex flex-col items-center justify-center bg-slate-50 px-6 py-12 sm:px-12">
         <div className="w-full max-w-md space-y-8">
           <div className="flex items-center gap-2.5 lg:hidden">
@@ -129,20 +130,21 @@ export default function LoginPage() {
               <div className="text-base font-bold text-slate-900">
                 ModernStorage
               </div>
-              <div className="text-xs text-slate-500">Retail Warehouse WMS</div>
+              <div className="text-xs text-slate-500">Sistem Gudang Retail</div>
             </div>
           </div>
 
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-              Sign in to your workspace
+              Masuk ke Workspace
             </h2>
             <p className="mt-1.5 text-sm text-slate-500">
-              Use your role credentials or pick a one-click demo account below.
+              Gunakan akun sesuai peran Anda atau coba langsung dengan akun demo
+              di bawah ini.
             </p>
           </div>
 
-          {/* Quick Demo Role Selector */}
+          {/* Tombol Demo Cepat */}
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
@@ -155,7 +157,7 @@ export default function LoginPage() {
                 Demo Admin
               </div>
               <div className="mt-1 text-[11px] text-slate-600">
-                Full access: CRUD SKUs, warehouses & users
+                Akses penuh: kelola SKU, gudang & tim
               </div>
             </button>
 
@@ -167,10 +169,10 @@ export default function LoginPage() {
             >
               <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                 <UserCheck className="h-4 w-4" />
-                Demo Staff
+                Demo Staf Gudang
               </div>
               <div className="mt-1 text-[11px] text-slate-600">
-                Operations: Inbound, dispatch & transfers
+                Operasional: stok masuk, keluar & transfer
               </div>
             </button>
           </div>
@@ -181,7 +183,7 @@ export default function LoginPage() {
             </div>
             <div className="relative flex justify-center text-xs uppercase">
               <span className="bg-slate-50 px-3 font-medium text-slate-400">
-                Or sign in with credentials
+                Atau masuk dengan email
               </span>
             </div>
           </div>
@@ -198,7 +200,7 @@ export default function LoginPage() {
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Work Email
+                Email Kerja
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -215,7 +217,7 @@ export default function LoginPage() {
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Password
+                Kata Sandi
               </label>
               <div className="relative">
                 <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -235,16 +237,16 @@ export default function LoginPage() {
               disabled={loading}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-60"
             >
-              {loading ? "Signing in..." : "Sign In"}
+              {loading ? "Memproses..." : "Masuk"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
 
           <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3 text-xs text-slate-500">
-            <div className="font-semibold text-slate-700">Demo Credentials</div>
+            <div className="font-semibold text-slate-700">Akun Demo</div>
             <div className="mt-1 space-y-0.5 font-mono text-[11px]">
               <div>Admin: admin@modernstorage.io / admin123</div>
-              <div>Staff: staff@modernstorage.io / staff123</div>
+              <div>Staf: staff@modernstorage.io / staff123</div>
             </div>
           </div>
         </div>

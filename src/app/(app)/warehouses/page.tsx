@@ -11,7 +11,7 @@ import {
   Trash2,
   Package,
 } from "lucide-react";
-import { formatCurrency, formatNumber } from "@/lib/format";
+import { formatCompactCurrency, formatCurrency, formatNumber } from "@/lib/format";
 import { Modal } from "@/components/Modal";
 
 interface WarehouseDetail {
@@ -92,7 +92,7 @@ export default function WarehousesPage() {
     setEditing(null);
     setError("");
     setForm({
-      code: `WH-NEW-0${warehouses.length + 1}`,
+      code: `GDG-BARU-0${warehouses.length + 1}`,
       name: "",
       location: "",
       manager: "",
@@ -136,7 +136,7 @@ export default function WarehousesPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Failed to save warehouse");
+        setError(json.error || "Gagal menyimpan data gudang");
         return;
       }
       setModalOpen(false);
@@ -149,7 +149,7 @@ export default function WarehousesPage() {
   async function handleDelete(w: WarehouseDetail) {
     if (
       !confirm(
-        `Delete warehouse ${w.code} (${w.name})? All stock allocations inside it will be removed.`
+        `Hapus gudang ${w.code} (${w.name})? Seluruh alokasi stok di gudang ini akan ikut terhapus.`
       )
     ) {
       return;
@@ -157,7 +157,7 @@ export default function WarehousesPage() {
     const res = await fetch(`/api/warehouses/${w.id}`, { method: "DELETE" });
     if (!res.ok) {
       const j = await res.json();
-      alert(j.error || "Delete failed");
+      alert(j.error || "Gagal menghapus gudang");
       return;
     }
     setSelectedId(null);
@@ -172,11 +172,11 @@ export default function WarehousesPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-slate-900">
-            Warehouses & Storage Facilities
+            Gudang & Fasilitas Penyimpanan
           </h2>
           <p className="text-sm text-slate-500">
-            Monitor distribution centers, zone counts, capacity limits, and
-            bin-level stock manifests.
+            Pantau pusat distribusi, jumlah zona, kapasitas tampung, serta
+            daftar stok per rak di tiap gudang.
           </p>
         </div>
         {userRole === "admin" ? (
@@ -186,7 +186,7 @@ export default function WarehousesPage() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700"
           >
             <Plus className="h-4 w-4" />
-            Add Warehouse
+            Tambah Gudang
           </button>
         ) : null}
       </div>
@@ -226,13 +226,13 @@ export default function WarehousesPage() {
                     {w.code}
                   </span>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                       w.status === "active"
                         ? "bg-emerald-50 text-emerald-700"
                         : "bg-amber-50 text-amber-700"
                     }`}
                   >
-                    {w.status}
+                    {w.status === "active" ? "Aktif" : "Pemeliharaan"}
                   </span>
                 </div>
 
@@ -246,13 +246,13 @@ export default function WarehousesPage() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <User className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                    <span>Mgr: {w.manager}</span>
+                    <span>Kepala Gudang: {w.manager}</span>
                   </div>
                 </div>
 
                 <div className="mt-4 space-y-1.5">
                   <div className="flex items-center justify-between text-xs tabular-nums">
-                    <span className="text-slate-500">Capacity</span>
+                    <span className="text-slate-500">Kapasitas Terpakai</span>
                     <span className="font-semibold text-slate-800">
                       {w.utilizationPct}%
                     </span>
@@ -265,17 +265,18 @@ export default function WarehousesPage() {
                   </div>
                   <div className="flex justify-between text-[11px] text-slate-400 tabular-nums">
                     <span>
-                      {formatNumber(w.occupiedUnits)} / {formatNumber(w.capacity)}
+                      {formatNumber(w.occupiedUnits)} /{" "}
+                      {formatNumber(w.capacity)}
                     </span>
-                    <span>{w.zones} zones</span>
+                    <span>{w.zones} zona</span>
                   </div>
                 </div>
 
                 <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
                   <div>
-                    <div className="text-[11px] text-slate-400">Stock Value</div>
+                    <div className="text-[11px] text-slate-400">Nilai Stok</div>
                     <div className="text-sm font-bold text-slate-900 tabular-nums">
-                      {formatCurrency(w.totalValue)}
+                      {formatCompactCurrency(w.totalValue)}
                     </div>
                   </div>
                   {userRole === "admin" ? (
@@ -287,7 +288,7 @@ export default function WarehousesPage() {
                         type="button"
                         onClick={() => openEdit(w)}
                         className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                        title="Edit warehouse"
+                        title="Ubah gudang"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
@@ -295,7 +296,7 @@ export default function WarehousesPage() {
                         type="button"
                         onClick={() => handleDelete(w)}
                         className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                        title="Delete warehouse"
+                        title="Hapus gudang"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -308,7 +309,7 @@ export default function WarehousesPage() {
         </div>
       )}
 
-      {/* Selected Warehouse Stock Manifest */}
+      {/* Manifest Stok Gudang Terpilih */}
       {selectedWarehouse ? (
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-6 py-4">
@@ -318,19 +319,19 @@ export default function WarehousesPage() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  {selectedWarehouse.code} — {selectedWarehouse.name} Stock
-                  Manifest
+                  Manifest Stok — {selectedWarehouse.code} (
+                  {selectedWarehouse.name})
                 </h3>
                 <p className="text-xs text-slate-500">
-                  {selectedWarehouse.activeSkus} active SKUs stored across{" "}
-                  {selectedWarehouse.zones} zones •{" "}
-                  {formatNumber(selectedWarehouse.occupiedUnits)} total units
+                  {selectedWarehouse.activeSkus} SKU aktif tersebar di{" "}
+                  {selectedWarehouse.zones} zona •{" "}
+                  {formatNumber(selectedWarehouse.occupiedUnits)} total unit
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600">
               <Layers className="h-3.5 w-3.5 text-indigo-500" />
-              Valuation: {formatCurrency(selectedWarehouse.totalValue)}
+              Valuasi: {formatCurrency(selectedWarehouse.totalValue)}
             </div>
           </div>
 
@@ -339,11 +340,11 @@ export default function WarehousesPage() {
               <thead className="border-b border-slate-100 bg-slate-50/70 text-xs font-semibold text-slate-500 uppercase">
                 <tr>
                   <th className="px-6 py-3">SKU</th>
-                  <th className="px-4 py-3">Product Name</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">Rack / Bin</th>
-                  <th className="px-4 py-3 text-right">Quantity</th>
-                  <th className="px-6 py-3 text-right">Cost Value</th>
+                  <th className="px-4 py-3">Nama Produk</th>
+                  <th className="px-4 py-3">Kategori</th>
+                  <th className="px-4 py-3">Rak / Bin</th>
+                  <th className="px-4 py-3 text-right">Jumlah</th>
+                  <th className="px-6 py-3 text-right">Nilai Modal</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -355,7 +356,7 @@ export default function WarehousesPage() {
                     >
                       <Package className="mx-auto h-7 w-7 text-slate-300" />
                       <p className="mt-2 text-sm">
-                        No inventory currently stored in this facility.
+                        Belum ada stok tersimpan di gudang ini.
                       </p>
                     </td>
                   </tr>
@@ -397,12 +398,12 @@ export default function WarehousesPage() {
         </div>
       ) : null}
 
-      {/* Create / Edit Warehouse Modal */}
+      {/* Modal Tambah / Ubah Gudang */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? `Edit ${editing.code}` : "Add New Warehouse"}
-        subtitle="Configure facility capacity, storage zones, and operational status."
+        title={editing ? `Ubah Gudang ${editing.code}` : "Tambah Gudang Baru"}
+        subtitle="Atur kapasitas penyimpanan, jumlah zona, dan status operasional."
       >
         <form onSubmit={handleSave} className="space-y-4">
           {error ? (
@@ -414,7 +415,7 @@ export default function WarehousesPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Warehouse Code *
+                Kode Gudang *
               </label>
               <input
                 required
@@ -438,34 +439,34 @@ export default function WarehousesPage() {
                 }
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500"
               >
-                <option value="active">Active</option>
-                <option value="maintenance">Maintenance</option>
+                <option value="active">Aktif</option>
+                <option value="maintenance">Pemeliharaan</option>
               </select>
             </div>
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Facility Name *
+              Nama Fasilitas Gudang *
             </label>
             <input
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. West Coast Retail Hub"
+              placeholder="cth. Gudang Distribusi Semarang"
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-indigo-500"
             />
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Address / Location *
+              Alamat / Lokasi *
             </label>
             <input
               required
               value={form.location}
               onChange={(e) => setForm({ ...form, location: e.target.value })}
-              placeholder="Industrial Park, Building 12"
+              placeholder="Kawasan Industri Terboyo, Blok C8"
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none focus:border-indigo-500"
             />
           </div>
@@ -473,7 +474,7 @@ export default function WarehousesPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="sm:col-span-1">
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Site Manager *
+                Kepala Gudang *
               </label>
               <input
                 required
@@ -484,7 +485,7 @@ export default function WarehousesPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Unit Capacity *
+                Kapasitas Unit *
               </label>
               <input
                 type="number"
@@ -497,7 +498,7 @@ export default function WarehousesPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Zones *
+                Jumlah Zona *
               </label>
               <input
                 type="number"
@@ -516,14 +517,18 @@ export default function WarehousesPage() {
               onClick={() => setModalOpen(false)}
               className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               disabled={saving}
               className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             >
-              {saving ? "Saving..." : editing ? "Save Changes" : "Add Warehouse"}
+              {saving
+                ? "Menyimpan..."
+                : editing
+                  ? "Simpan Perubahan"
+                  : "Tambah Gudang"}
             </button>
           </div>
         </form>
