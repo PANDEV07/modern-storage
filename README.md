@@ -5,7 +5,7 @@ Aplikasi web **Sistem Manajemen Stok** (inventaris & gudang) berbahasa Indonesia
 ## Fitur Utama (8 Modul)
 
 1. **Ringkasan (`/`)**: Pemilih gudang, aksi cepat Barang Keluar & Barang Masuk, 4 kartu angka (Jumlah SKU, Nilai Persediaan Rp, Stok Menipis, Stok Habis), tabel *Perlu dipesan ulang* (tombol *Buat pesanan*), dan 10 *Pergerakan terakhir*.
-2. **Data Barang (`/barang`)**: Tabel TanStack dengan pencarian nama/SKU, filter kategori & gudang, sorting & pagination server-side, ekspor CSV, serta CRUD barang dengan React Hook Form + Zod.
+2. **Data Barang (`/barang`)**: Tabel TanStack dengan pencarian nama/SKU, filter kategori & gudang, sorting & pagination server-side, **Import massal dari Excel (`.xlsx` / `.csv`) lengkap dengan template & pratinjau validasi**, ekspor Excel (`.xlsx`) & CSV, serta CRUD barang dengan React Hook Form + Zod.
 3. **Barang Masuk (`/barang-masuk`)**: Transaksi penerimaan multi-baris, pilih gudang & pemasok, nomor dokumen, tanggal, catatan; menambah stok secara transaksional.
 4. **Barang Keluar (`/barang-keluar`)**: Transaksi pengeluaran multi-baris dengan alasan (*Penjualan*, *Pemakaian*, *Rusak*, *Retur*); menolak otomatis dan rollback penuh jika stok tidak mencukupi.
 5. **Stok Opname (`/stok-opname`)**: Pilih gudang, input hitungan fisik per barang, tampil selisih otomatis, tombol *Terapkan penyesuaian* membuat transaksi koreksi (`ADJUSTMENT`).

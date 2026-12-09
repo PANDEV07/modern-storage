@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { csvEscape, formatDateTimeID, getStockStatus } from "@/lib/format";
+import { buildExcelExportBuffer } from "@/lib/excel-import";
 
 export async function GET(request: Request) {
   try {
@@ -161,6 +162,116 @@ export async function GET(request: Request) {
         };
       })
       .sort((a, b) => b.nilaiBeli - a.nilaiBeli);
+
+    if (format === "xlsx") {
+      if (tab === "persediaan") {
+        const buf = await buildExcelExportBuffer(
+          "Nilai Persediaan",
+          [
+            { header: "Kode SKU", key: "sku", width: 15 },
+            { header: "Nama Barang", key: "name", width: 36 },
+            { header: "Kategori", key: "categoryName", width: 22 },
+            { header: "Stok", key: "qty", width: 12, numFmt: "#,##0" },
+            { header: "Satuan", key: "unitSymbol", width: 10 },
+            { header: "Harga Beli (Rp)", key: "buyPrice", width: 16, numFmt: "#,##0" },
+            { header: "Nilai Beli (Rp)", key: "nilaiBeli", width: 18, numFmt: "#,##0" },
+            { header: "Harga Jual (Rp)", key: "sellPrice", width: 16, numFmt: "#,##0" },
+            { header: "Nilai Jual (Rp)", key: "nilaiJual", width: 18, numFmt: "#,##0" },
+          ],
+          persediaan.map((p) => ({
+            sku: p.sku,
+            name: p.name,
+            categoryName: p.categoryName,
+            qty: p.qty,
+            unitSymbol: p.unitSymbol,
+            buyPrice: p.buyPrice,
+            nilaiBeli: p.nilaiBeli,
+            sellPrice: p.sellPrice,
+            nilaiJual: p.nilaiJual,
+          }))
+        );
+        return new NextResponse(new Uint8Array(buf), {
+          headers: {
+            "Content-Type":
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "Content-Disposition": `attachment; filename="laporan-nilai-persediaan-${new Date().toISOString().slice(0, 10)}.xlsx"`,
+          },
+        });
+      }
+
+      if (tab === "slow-moving") {
+        const buf = await buildExcelExportBuffer(
+          "Slow Moving",
+          [
+            { header: "Kode SKU", key: "sku", width: 15 },
+            { header: "Nama Barang", key: "name", width: 36 },
+            { header: "Kategori", key: "categoryName", width: 22 },
+            { header: "Stok Mengendap", key: "qty", width: 16, numFmt: "#,##0" },
+            { header: "Keluar 30 Hari", key: "keluar30Hari", width: 15, numFmt: "#,##0" },
+            { header: "Terakhir Keluar", key: "terakhirKeluar", width: 22 },
+            { header: "Nilai Tertahan (Rp)", key: "nilaiBeli", width: 20, numFmt: "#,##0" },
+          ],
+          slowMoving.map((p) => ({
+            sku: p.sku,
+            name: p.name,
+            categoryName: p.categoryName,
+            qty: p.qty,
+            keluar30Hari: p.keluar30Hari,
+            terakhirKeluar: p.terakhirKeluar
+              ? formatDateTimeID(p.terakhirKeluar)
+              : "Belum pernah keluar",
+            nilaiBeli: p.nilaiBeli,
+          }))
+        );
+        return new NextResponse(new Uint8Array(buf), {
+          headers: {
+            "Content-Type":
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "Content-Disposition": `attachment; filename="laporan-slow-moving-${new Date().toISOString().slice(0, 10)}.xlsx"`,
+          },
+        });
+      }
+
+      const buf = await buildExcelExportBuffer(
+        "Mutasi Stok",
+        [
+          { header: "Tanggal", key: "tanggal", width: 22 },
+          { header: "No. Dokumen", key: "referenceNo", width: 18 },
+          { header: "Jenis", key: "jenis", width: 15 },
+          { header: "Kode SKU", key: "sku", width: 14 },
+          { header: "Nama Barang", key: "productName", width: 34 },
+          { header: "Gudang", key: "warehouseName", width: 24 },
+          { header: "Jumlah", key: "qty", width: 12, numFmt: "#,##0" },
+          { header: "Alasan", key: "reason", width: 18 },
+          { header: "Petugas", key: "createdByName", width: 18 },
+          { header: "Catatan", key: "notes", width: 32 },
+        ],
+        mutasi.map((m) => ({
+          tanggal: formatDateTimeID(m.createdAt),
+          referenceNo: m.referenceNo,
+          jenis:
+            m.type === "IN"
+              ? "Barang Masuk"
+              : m.type === "OUT"
+                ? "Barang Keluar"
+                : "Stok Opname",
+          sku: m.sku,
+          productName: m.productName,
+          warehouseName: m.warehouseName,
+          qty: m.qty,
+          reason: m.reason,
+          createdByName: m.createdByName,
+          notes: m.notes,
+        }))
+      );
+      return new NextResponse(new Uint8Array(buf), {
+        headers: {
+          "Content-Type":
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "Content-Disposition": `attachment; filename="laporan-mutasi-stok-${new Date().toISOString().slice(0, 10)}.xlsx"`,
+        },
+      });
+    }
 
     if (format === "csv") {
       if (tab === "persediaan") {

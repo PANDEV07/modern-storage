@@ -9,10 +9,11 @@ import {
 } from "@tanstack/react-table";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowUpDown, Download, Plus, Pencil, Trash2 } from "lucide-react";
+import { ArrowUpDown, Download, Plus, Pencil, Trash2, Upload } from "lucide-react";
 import { z } from "zod";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Modal } from "@/components/Modal";
+import { ImportExcelModal } from "@/components/ImportExcelModal";
 import { formatNumber, formatRupiah, type StockStatus } from "@/lib/format";
 import { productSchema } from "@/lib/validators";
 import type { UserRole } from "@/db/schema";
@@ -65,8 +66,10 @@ export default function DataBarangPage() {
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
-  // CRUD Modal
+  // CRUD Modal & Import Excel Modal
   const [modalOpen, setModalOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importNotice, setImportNotice] = useState("");
   const [editing, setEditing] = useState<ProductRow | null>(null);
   const [submitError, setSubmitError] = useState("");
 
@@ -386,7 +389,11 @@ export default function DataBarangPage() {
     pageCount: totalPages,
   });
 
-  const exportUrl = `/api/barang?format=csv&search=${encodeURIComponent(
+  const exportCsvUrl = `/api/barang?format=csv&search=${encodeURIComponent(
+    search.trim()
+  )}&categoryId=${categoryId}&warehouseId=${warehouseId}&sortBy=${sortBy}&sortDir=${sortDir}`;
+
+  const exportXlsxUrl = `/api/barang?format=xlsx&search=${encodeURIComponent(
     search.trim()
   )}&categoryId=${categoryId}&warehouseId=${warehouseId}&sortBy=${sortBy}&sortDir=${sortDir}`;
 
@@ -401,18 +408,44 @@ export default function DataBarangPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href={exportUrl} className="btn-secondary">
+          <a href={exportXlsxUrl} className="btn-secondary">
+            <Download className="h-4 w-4" strokeWidth={1.75} />
+            Ekspor Excel
+          </a>
+          <a href={exportCsvUrl} className="btn-secondary">
             <Download className="h-4 w-4" strokeWidth={1.75} />
             Ekspor CSV
           </a>
           {role === "ADMIN" ? (
-            <button type="button" onClick={openCreate} className="btn-primary">
-              <Plus className="h-4 w-4" strokeWidth={1.75} />
-              Tambah Barang
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setImportNotice("");
+                  setImportOpen(true);
+                }}
+                className="btn-secondary"
+              >
+                <Upload className="h-4 w-4" strokeWidth={1.75} />
+                Import Excel
+              </button>
+              <button type="button" onClick={openCreate} className="btn-primary">
+                <Plus className="h-4 w-4" strokeWidth={1.75} />
+                Tambah Barang
+              </button>
+            </>
           ) : null}
         </div>
       </div>
+
+      {importNotice ? (
+        <div
+          role="status"
+          className="rounded-[4px] border border-[#1E5E3A] bg-[#E3F1E8] px-4 py-3 text-sm font-medium text-[#1E5E3A]"
+        >
+          {importNotice}
+        </div>
+      ) : null}
 
       {/* Filter & Pencarian */}
       <div className="card-panel grid gap-3 p-4 md:grid-cols-12">
@@ -783,6 +816,15 @@ export default function DataBarangPage() {
           </div>
         </form>
       </Modal>
+      <ImportExcelModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={async (msg) => {
+          setImportNotice(msg);
+          setPage(1);
+          await loadData();
+        }}
+      />
     </div>
   );
 }

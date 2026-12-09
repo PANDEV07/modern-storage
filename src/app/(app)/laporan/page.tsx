@@ -105,6 +105,7 @@ export default function LaporanPage() {
   }, [loadData]);
 
   const csvHref = `/api/laporan?format=csv&tab=${tab}&startDate=${startDate}&endDate=${endDate}&warehouseId=${warehouseId}`;
+  const xlsxHref = `/api/laporan?format=xlsx&tab=${tab}&startDate=${startDate}&endDate=${endDate}&warehouseId=${warehouseId}`;
 
   return (
     <div className="space-y-5">
@@ -116,10 +117,16 @@ export default function LaporanPage() {
             barang slow-moving.
           </p>
         </div>
-        <a href={csvHref} className="btn-primary">
-          <Download className="h-4 w-4" strokeWidth={1.75} />
-          Ekspor CSV
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <a href={xlsxHref} className="btn-primary">
+            <Download className="h-4 w-4" strokeWidth={1.75} />
+            Ekspor Excel (.xlsx)
+          </a>
+          <a href={csvHref} className="btn-secondary">
+            <Download className="h-4 w-4" strokeWidth={1.75} />
+            Ekspor CSV
+          </a>
+        </div>
       </div>
 
       {/* Filter Periode & Gudang */}

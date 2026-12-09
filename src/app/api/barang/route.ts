@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { getCurrentUser, requireAdmin } from "@/lib/auth";
 import { csvEscape, getStockStatus } from "@/lib/format";
+import { buildExcelExportBuffer } from "@/lib/excel-import";
 import { productSchema } from "@/lib/validators";
 
 export async function GET(request: Request) {
@@ -127,6 +128,51 @@ export async function GET(request: Request) {
       }
       return sortDir === "desc" ? -cmp : cmp;
     });
+
+    if (format === "xlsx") {
+      const buf = await buildExcelExportBuffer(
+        "Data Barang",
+        [
+          { header: "Kode SKU", key: "sku", width: 15 },
+          { header: "Nama Barang", key: "name", width: 36 },
+          { header: "Kategori", key: "categoryName", width: 22 },
+          { header: "Satuan", key: "unitSymbol", width: 12 },
+          { header: "Lokasi Rak", key: "rackLocation", width: 13 },
+          { header: "Stok", key: "qty", width: 12, numFmt: "#,##0" },
+          { header: "Stok Minimum", key: "minStock", width: 14, numFmt: "#,##0" },
+          { header: "Status", key: "statusLabel", width: 12 },
+          { header: "Harga Beli (Rp)", key: "buyPrice", width: 16, numFmt: "#,##0" },
+          { header: "Harga Jual (Rp)", key: "sellPrice", width: 16, numFmt: "#,##0" },
+          { header: "Status Aktif", key: "activeLabel", width: 13 },
+        ],
+        enriched.map((item) => ({
+          sku: item.sku,
+          name: item.name,
+          categoryName: item.categoryName,
+          unitSymbol: item.unitSymbol,
+          rackLocation: item.rackLocation,
+          qty: item.qty,
+          minStock: item.minStock,
+          statusLabel:
+            item.status === "HABIS"
+              ? "Habis"
+              : item.status === "MENIPIS"
+                ? "Menipis"
+                : "Aman",
+          buyPrice: item.buyPrice,
+          sellPrice: item.sellPrice,
+          activeLabel: item.isActive ? "Aktif" : "Nonaktif",
+        }))
+      );
+
+      return new NextResponse(new Uint8Array(buf), {
+        headers: {
+          "Content-Type":
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "Content-Disposition": `attachment; filename="data-barang-${new Date().toISOString().slice(0, 10)}.xlsx"`,
+        },
+      });
+    }
 
     if (format === "csv") {
       const header = [
