@@ -1,50 +1,69 @@
-export function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(amount);
+export type StockStatus = "AMAN" | "MENIPIS" | "HABIS";
+
+export function getStockStatus(qty: number, minStock: number): StockStatus {
+  if (qty <= 0) return "HABIS";
+  if (qty <= minStock) return "MENIPIS";
+  return "AMAN";
 }
 
-export function formatCompactCurrency(amount: number): string {
-  if (amount >= 1_000_000_000) {
-    return `Rp ${(amount / 1_000_000_000).toFixed(2).replace(".", ",")} M`;
-  }
-  if (amount >= 1_000_000) {
-    return `Rp ${(amount / 1_000_000).toFixed(1).replace(".", ",")} Jt`;
-  }
-  return formatCurrency(amount);
+export function formatRupiah(amount: number): string {
+  const num = new Intl.NumberFormat("id-ID", {
+    maximumFractionDigits: 0,
+  }).format(Math.round(amount));
+  return `Rp ${num}`;
 }
 
 export function formatNumber(n: number): string {
   return new Intl.NumberFormat("id-ID").format(n);
 }
 
-export function formatDate(iso: string): string {
+export function formatDateID(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "short",
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    day: "2-digit",
+    month: "2-digit",
     year: "numeric",
-  }).format(d);
+  }).formatToParts(d);
+  const day = parts.find((p) => p.type === "day")?.value ?? "01";
+  const month = parts.find((p) => p.type === "month")?.value ?? "01";
+  const year = parts.find((p) => p.type === "year")?.value ?? "2026";
+  return `${day}/${month}/${year}`;
 }
 
-export function formatDateTime(iso: string): string {
+export function formatDateTimeID(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "short",
+  const datePart = formatDateID(iso);
+  const timePart = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
     hour: "2-digit",
     minute: "2-digit",
+    hour12: false,
   }).format(d);
+  return `${datePart} ${timePart} WIB`;
 }
 
-export function generateReference(prefix: string): string {
-  const year = new Date().getFullYear();
+export function todayJakartaInput(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const y = parts.find((p) => p.type === "year")?.value ?? "2026";
+  const m = parts.find((p) => p.type === "month")?.value ?? "01";
+  const d = parts.find((p) => p.type === "day")?.value ?? "01";
+  return `${y}-${m}-${d}`;
+}
+
+export function generateDocNumber(prefix: string): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
   const rand = Math.floor(1000 + Math.random() * 9000);
-  return `${prefix}-${year}-${rand}`;
+  return `${prefix}-${y}${m}-${rand}`;
 }
 
 export function csvEscape(value: string | number | null | undefined): string {

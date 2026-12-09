@@ -1,11 +1,14 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
+import crypto from "crypto";
 import { createClient, type Client } from "@libsql/client";
 import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "./schema";
 import { seedDatabaseIfEmpty } from "./seed";
 
 export type DbMode = "turso" | "local-sqlite" | "vercel-tmp-sqlite";
+export type AppDatabase = LibSQLDatabase<typeof schema>;
 
 export interface DbInfo {
   mode: DbMode;
@@ -13,6 +16,95 @@ export interface DbInfo {
   persistent: boolean;
   urlDisplay: string;
 }
+
+export const CREATE_TABLES_SQL = [
+  `CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'VIEWER',
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS warehouses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    address TEXT NOT NULL DEFAULT '',
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS categories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS units (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    symbol TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS suppliers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    contact_name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    address TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS products (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sku TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+    unit_id INTEGER NOT NULL REFERENCES units(id) ON DELETE RESTRICT,
+    rack_location TEXT NOT NULL DEFAULT 'A-01',
+    min_stock INTEGER NOT NULL DEFAULT 10,
+    buy_price INTEGER NOT NULL DEFAULT 0,
+    sell_price INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS stock_levels (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    warehouse_id INTEGER NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE,
+    qty INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS stock_level_product_warehouse_idx ON stock_levels(product_id, warehouse_id)`,
+  `CREATE TABLE IF NOT EXISTS stock_movements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    type TEXT NOT NULL,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    warehouse_id INTEGER NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE,
+    qty INTEGER NOT NULL,
+    reference_no TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
+    created_by_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS stock_opnames (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    opname_no TEXT NOT NULL UNIQUE,
+    warehouse_id INTEGER NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE,
+    notes TEXT NOT NULL DEFAULT '',
+    created_by_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS stock_opname_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    opname_id INTEGER NOT NULL REFERENCES stock_opnames(id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    system_qty INTEGER NOT NULL,
+    physical_qty INTEGER NOT NULL,
+    diff_qty INTEGER NOT NULL
+  )`,
+];
 
 function resolveDbConfig(): {
   url: string;
@@ -37,12 +129,12 @@ function resolveDbConfig(): {
 
   if (process.env.VERCEL === "1") {
     return {
-      url: "file:/tmp/modern-storage.db",
+      url: "file:/tmp/modern-storage-v2.db",
       info: {
         mode: "vercel-tmp-sqlite",
         label: "SQLite Sementara Vercel (/tmp)",
         persistent: false,
-        urlDisplay: "file:/tmp/modern-storage.db",
+        urlDisplay: "file:/tmp/modern-storage-v2.db",
       },
     };
   }
@@ -65,7 +157,7 @@ function resolveDbConfig(): {
 }
 
 let _client: Client | null = null;
-let _db: LibSQLDatabase<typeof schema> | null = null;
+let _db: AppDatabase | null = null;
 let _info: DbInfo | null = null;
 let _initPromise: Promise<void> | null = null;
 
@@ -88,102 +180,22 @@ export function getDbInfo(): DbInfo {
   return _info!;
 }
 
-const CREATE_TABLES_SQL = [
-  `CREATE TABLE IF NOT EXISTS warehouses (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    code TEXT NOT NULL UNIQUE,
-    name TEXT NOT NULL,
-    location TEXT NOT NULL,
-    manager TEXT NOT NULL,
-    capacity INTEGER NOT NULL,
-    zones INTEGER NOT NULL DEFAULT 6,
-    status TEXT NOT NULL DEFAULT 'active',
-    created_at TEXT NOT NULL
-  )`,
-  `CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    email TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'staff',
-    warehouse_id INTEGER REFERENCES warehouses(id) ON DELETE SET NULL,
-    is_active INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL
-  )`,
-  `CREATE TABLE IF NOT EXISTS suppliers (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    code TEXT NOT NULL UNIQUE,
-    name TEXT NOT NULL,
-    contact_person TEXT NOT NULL,
-    email TEXT NOT NULL,
-    phone TEXT NOT NULL,
-    lead_time_days INTEGER NOT NULL DEFAULT 5,
-    status TEXT NOT NULL DEFAULT 'active',
-    created_at TEXT NOT NULL
-  )`,
-  `CREATE TABLE IF NOT EXISTS products (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    sku TEXT NOT NULL UNIQUE,
-    barcode TEXT NOT NULL UNIQUE,
-    name TEXT NOT NULL,
-    category TEXT NOT NULL,
-    unit TEXT NOT NULL DEFAULT 'pcs',
-    cost_price REAL NOT NULL,
-    retail_price REAL NOT NULL,
-    reorder_point INTEGER NOT NULL DEFAULT 50,
-    supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
-    aisle_location TEXT NOT NULL DEFAULT 'A-01',
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-  )`,
-  `CREATE TABLE IF NOT EXISTS warehouse_stock (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    warehouse_id INTEGER NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE,
-    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    quantity INTEGER NOT NULL DEFAULT 0,
-    rack_code TEXT NOT NULL DEFAULT 'A-01',
-    updated_at TEXT NOT NULL
-  )`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS warehouse_product_unique ON warehouse_stock(warehouse_id, product_id)`,
-  `CREATE TABLE IF NOT EXISTS stock_movements (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    reference_no TEXT NOT NULL,
-    type TEXT NOT NULL,
-    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    from_warehouse_id INTEGER REFERENCES warehouses(id) ON DELETE SET NULL,
-    to_warehouse_id INTEGER REFERENCES warehouses(id) ON DELETE SET NULL,
-    quantity INTEGER NOT NULL,
-    unit_cost REAL NOT NULL DEFAULT 0,
-    notes TEXT NOT NULL DEFAULT '',
-    performed_by TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  )`,
-  `CREATE TABLE IF NOT EXISTS purchase_orders (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    po_number TEXT NOT NULL UNIQUE,
-    supplier_id INTEGER NOT NULL REFERENCES suppliers(id) ON DELETE CASCADE,
-    warehouse_id INTEGER NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE,
-    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    quantity INTEGER NOT NULL,
-    total_cost REAL NOT NULL,
-    status TEXT NOT NULL DEFAULT 'pending',
-    expected_date TEXT NOT NULL,
-    created_by TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  )`,
-];
+export async function applySchema(client: Client): Promise<void> {
+  await client.execute("PRAGMA foreign_keys = ON");
+  for (const sql of CREATE_TABLES_SQL) {
+    await client.execute(sql);
+  }
+}
 
 async function initializeDatabase(): Promise<void> {
   const client = getClient();
-  for (const statement of CREATE_TABLES_SQL) {
-    await client.execute(statement);
-  }
+  await applySchema(client);
   const db = drizzle(client, { schema });
   _db = db;
   await seedDatabaseIfEmpty(db);
 }
 
-export async function getDb(): Promise<LibSQLDatabase<typeof schema>> {
+export async function getDb(): Promise<AppDatabase> {
   if (!_initPromise) {
     _initPromise = initializeDatabase().catch((err) => {
       _initPromise = null;
@@ -197,16 +209,30 @@ export async function getDb(): Promise<LibSQLDatabase<typeof schema>> {
   return _db;
 }
 
-export async function resetDemoDatabase(): Promise<void> {
-  const client = getClient();
-  await client.execute("DELETE FROM purchase_orders");
-  await client.execute("DELETE FROM stock_movements");
-  await client.execute("DELETE FROM warehouse_stock");
-  await client.execute("DELETE FROM products");
-  await client.execute("DELETE FROM suppliers");
-  await client.execute("DELETE FROM users");
-  await client.execute("DELETE FROM warehouses");
+export async function createIsolatedTestDb(): Promise<{
+  db: AppDatabase;
+  client: Client;
+  cleanup: () => void;
+}> {
+  const filePath = path.join(
+    os.tmpdir(),
+    `modern-storage-test-${crypto.randomBytes(6).toString("hex")}.db`
+  );
+  const client = createClient({ url: `file:${filePath}` });
+  await applySchema(client);
   const db = drizzle(client, { schema });
-  _db = db;
-  await seedDatabaseIfEmpty(db);
+  return {
+    db,
+    client,
+    cleanup: () => {
+      client.close();
+      try {
+        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+        if (fs.existsSync(`${filePath}-wal`)) fs.unlinkSync(`${filePath}-wal`);
+        if (fs.existsSync(`${filePath}-shm`)) fs.unlinkSync(`${filePath}-shm`);
+      } catch {
+        // ignore cleanup lock on Windows
+      }
+    },
+  };
 }

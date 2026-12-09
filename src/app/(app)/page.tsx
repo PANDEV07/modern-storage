@@ -2,745 +2,378 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Package,
-  DollarSign,
-  AlertTriangle,
-  Warehouse,
-  ArrowDownLeft,
-  ArrowUpRight,
-  ArrowLeftRight,
-  SlidersHorizontal,
-  RefreshCw,
-  Plus,
-  ChevronRight,
-  Clock,
-} from "lucide-react";
-import {
-  formatCompactCurrency,
-  formatCurrency,
-  formatDateTime,
-  formatNumber,
-} from "@/lib/format";
-import { Modal } from "@/components/Modal";
+import { Plus, ArrowUpFromLine } from "lucide-react";
+import { StatusBadge } from "@/components/StatusBadge";
+import { formatDateTimeID, formatNumber, formatRupiah } from "@/lib/format";
+import type { MovementType, UserRole } from "@/db/schema";
 
-interface DashboardData {
-  kpis: {
-    totalUnits: number;
-    totalCostValuation: number;
-    totalRetailValuation: number;
-    totalSkus: number;
-    activeWarehouses: number;
-    totalWarehouses: number;
-    overallUtilizationPct: number;
-    lowStockCount: number;
-    outOfStockCount: number;
-    pendingPoCount: number;
-    pendingPoUnits: number;
+interface RingkasanResponse {
+  role: UserRole;
+  warehouses: Array<{ id: number; code: string; name: string }>;
+  kpi: {
+    jumlahSku: number;
+    nilaiPersediaan: number;
+    jumlahMenipis: number;
+    jumlahHabis: number;
   };
-  warehouseUtilization: Array<{
-    id: number;
-    code: string;
-    name: string;
-    location: string;
-    status: "active" | "maintenance";
-    capacity: number;
-    occupied: number;
-    utilizationPct: number;
-    activeSkus: number;
-  }>;
-  movementSeries: Array<{
-    date: string;
-    label: string;
-    inbound: number;
-    outbound: number;
-  }>;
-  categoryBreakdown: Array<{
-    category: string;
-    units: number;
-    valuation: number;
-    skus: number;
-  }>;
-  lowStockAlerts: Array<{
+  perluDipesan: Array<{
     id: number;
     sku: string;
     name: string;
-    category: string;
-    currentStock: number;
-    reorderPoint: number;
-    supplierName: string;
-    status: "out_of_stock" | "low_stock";
+    categoryName: string;
+    unitSymbol: string;
+    rackLocation: string;
+    qty: number;
+    minStock: number;
+    status: "MENIPIS" | "HABIS";
   }>;
-  recentMovements: Array<{
+  pergerakanTerakhir: Array<{
     id: number;
+    createdAt: string;
+    type: MovementType;
     referenceNo: string;
-    type: "inbound" | "outbound" | "transfer" | "adjustment";
     sku: string;
     productName: string;
-    fromWarehouse: string | null;
-    toWarehouse: string | null;
-    quantity: number;
-    performedBy: string;
-    createdAt: string;
+    unitSymbol: string;
+    warehouseName: string;
+    qty: number;
+    reason: string;
+    createdByName: string;
   }>;
 }
 
-export default function DashboardPage() {
-  const [data, setData] = useState<DashboardData | null>(null);
+const JENIS_LABEL: Record<MovementType, string> = {
+  IN: "Barang Masuk",
+  OUT: "Barang Keluar",
+  ADJUSTMENT: "Stok Opname",
+};
+
+export default function RingkasanPage() {
+  const [warehouseId, setWarehouseId] = useState("all");
+  const [data, setData] = useState<RingkasanResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [restockItem, setRestockItem] = useState<
-    DashboardData["lowStockAlerts"][number] | null
-  >(null);
-  const [restockWarehouseId, setRestockWarehouseId] = useState<string>("");
-  const [restockQty, setRestockQty] = useState<string>("100");
-  const [restockNotes, setRestockNotes] = useState<string>(
-    "Restok cepat dari peringatan dasbor"
-  );
-  const [submitting, setSubmitting] = useState(false);
-
-  const loadDashboard = useCallback(async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/dashboard", { cache: "no-store" });
-      if (!res.ok) throw new Error("Gagal memuat data dasbor");
-      const json: DashboardData = await res.json();
+      const res = await fetch(`/api/ringkasan?warehouseId=${warehouseId}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error("Gagal memuat data ringkasan");
+      const json: RingkasanResponse = await res.json();
       setData(json);
-      if (json.warehouseUtilization.length > 0 && !restockWarehouseId) {
-        setRestockWarehouseId(String(json.warehouseUtilization[0].id));
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Terjadi kesalahan memuat dasbor");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Terjadi kesalahan");
     } finally {
       setLoading(false);
     }
-  }, [restockWarehouseId]);
+  }, [warehouseId]);
 
   useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+    loadData();
+  }, [loadData]);
 
-  async function handleQuickRestock(e: React.FormEvent) {
-    e.preventDefault();
-    if (!restockItem) return;
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/movements", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "inbound",
-          productId: restockItem.id,
-          toWarehouseId: Number(restockWarehouseId),
-          quantity: Number(restockQty),
-          notes: restockNotes,
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        alert(err.error || "Gagal mencatat restok");
-        return;
-      }
-      setRestockItem(null);
-      await loadDashboard();
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  if (loading && !data) {
-    return (
-      <div className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div
-              key={i}
-              className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white"
-            />
-          ))}
-        </div>
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white lg:col-span-2" />
-          <div className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white" />
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !data) {
-    return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800">
-        <p className="font-semibold">Tidak dapat memuat dasbor</p>
-        <p className="mt-1 text-sm">{error}</p>
-        <button
-          type="button"
-          onClick={loadDashboard}
-          className="mt-4 rounded-xl bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700"
-        >
-          Coba Lagi
-        </button>
-      </div>
-    );
-  }
-
-  const maxChartVal = Math.max(
-    50,
-    ...data.movementSeries.flatMap((d) => [d.inbound, d.outbound])
-  );
+  const canTransact =
+    data?.role === "ADMIN" || data?.role === "STAFF_GUDANG";
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      {/* Header + Pemilih Gudang + Aksi Cepat */}
+      <div className="flex flex-col gap-4 border-b border-[#D9D9D2] pb-5 md:flex-row md:items-end md:justify-between">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900">
-            Ringkasan Operasional Gudang
-          </h2>
-          <p className="text-sm text-slate-500">
-            Pantauan real-time valuasi stok retail, kapasitas gudang, dan
-            peringatan restok.
+          <h1 className="text-2xl font-bold text-[#1D2430]">Ringkasan</h1>
+          <p className="mt-1 text-sm text-[#4A5568]">
+            Kondisi persediaan barang dan aktivitas mutasi gudang terkini.
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={loadDashboard}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Muat Ulang
-          </button>
-          <Link
-            href="/inventory"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
-          >
-            Lihat Katalog SKU
-            <ChevronRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </div>
 
-      {/* Kartu KPI */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-              Total Unit Stok
-            </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <Package className="h-5 w-5" />
-            </div>
-          </div>
-          <div className="mt-3 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
-            {formatNumber(data.kpis.totalUnits)}
-          </div>
-          <div className="mt-1.5 flex items-center gap-2 text-xs text-slate-500">
-            <span className="font-medium text-slate-700">
-              {data.kpis.totalSkus} SKU
-            </span>
-            <span>•</span>
-            <span>{data.kpis.overallUtilizationPct}% kapasitas jaringan</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-              Valuasi Inventaris
-            </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <DollarSign className="h-5 w-5" />
-            </div>
-          </div>
-          <div className="mt-3 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
-            {formatCompactCurrency(data.kpis.totalCostValuation)}
-          </div>
-          <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
-            <span>Nilai jual retail:</span>
-            <span className="font-semibold text-emerald-700 tabular-nums">
-              {formatCompactCurrency(data.kpis.totalRetailValuation)}
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-              Peringatan Stok
-            </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <AlertTriangle className="h-5 w-5" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
-              {data.kpis.lowStockCount + data.kpis.outOfStockCount}
-            </span>
-            <span className="text-xs font-medium text-slate-500">
-              SKU perlu restok
-            </span>
-          </div>
-          <div className="mt-1.5 flex items-center gap-2 text-xs">
-            <span className="font-semibold text-rose-600">
-              {data.kpis.outOfStockCount} habis
-            </span>
-            <span className="text-slate-300">•</span>
-            <span className="font-medium text-amber-600">
-              {data.kpis.lowStockCount} menipis
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-              Gudang Aktif
-            </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-              <Warehouse className="h-5 w-5" />
-            </div>
-          </div>
-          <div className="mt-3 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
-            {data.kpis.activeWarehouses} / {data.kpis.totalWarehouses}
-          </div>
-          <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
-            <Clock className="h-3.5 w-3.5 text-indigo-500" />
-            <span>
-              {data.kpis.pendingPoCount} PO aktif (
-              {formatNumber(data.kpis.pendingPoUnits)} unit)
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Grafik Aliran Stok + Kapasitas Gudang */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900">
-                Aliran Stok 10 Hari Terakhir
-              </h3>
-              <p className="text-xs text-slate-500">
-                Perbandingan volume barang masuk (inbound) dan keluar (outbound)
-                harian
-              </p>
-            </div>
-            <div className="flex items-center gap-4 text-xs font-medium">
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" />
-                Stok Masuk
-              </span>
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <span className="h-2.5 w-2.5 rounded-xs bg-indigo-500" />
-                Stok Keluar
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-6 flex h-56 items-end justify-between gap-2 border-b border-slate-100 pb-2">
-            {data.movementSeries.map((day) => {
-              const inHeight = Math.max(
-                day.inbound > 0 ? 8 : 2,
-                Math.round((day.inbound / maxChartVal) * 100)
-              );
-              const outHeight = Math.max(
-                day.outbound > 0 ? 8 : 2,
-                Math.round((day.outbound / maxChartVal) * 100)
-              );
-              return (
-                <div
-                  key={day.date}
-                  className="group relative flex h-full flex-1 flex-col items-center justify-end gap-2"
-                >
-                  <div className="pointer-events-none absolute -top-2 z-10 hidden -translate-y-full rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] whitespace-nowrap text-white shadow-lg group-hover:block">
-                    <div className="font-semibold">{day.label}</div>
-                    <div className="text-emerald-300">
-                      Masuk: {formatNumber(day.inbound)}
-                    </div>
-                    <div className="text-indigo-300">
-                      Keluar: {formatNumber(day.outbound)}
-                    </div>
-                  </div>
-                  <div className="flex h-full w-full items-end justify-center gap-1 px-0.5">
-                    <div
-                      style={{ height: `${inHeight}%` }}
-                      className="w-full max-w-4 rounded-t-md bg-emerald-500/90 transition-all group-hover:bg-emerald-500"
-                    />
-                    <div
-                      style={{ height: `${outHeight}%` }}
-                      className="w-full max-w-4 rounded-t-md bg-indigo-500/90 transition-all group-hover:bg-indigo-500"
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <div className="mt-2 flex justify-between gap-2">
-            {data.movementSeries.map((day) => (
-              <div
-                key={day.date}
-                className="flex-1 truncate text-center text-[11px] font-medium text-slate-400"
-              >
-                {day.label}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Okupansi Gudang */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900">
-                Okupansi Gudang
-              </h3>
-              <p className="text-xs text-slate-500">
-                Pemakaian kapasitas di seluruh lokasi
-              </p>
-            </div>
-            <Link
-              href="/warehouses"
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+          <div className="min-w-[220px]">
+            <label
+              htmlFor="pilih-gudang"
+              className="mb-1 block text-xs font-semibold text-[#1D2430]"
             >
-              Kelola
-            </Link>
-          </div>
-
-          <div className="mt-5 space-y-4">
-            {data.warehouseUtilization.map((wh) => {
-              const barColor =
-                wh.utilizationPct >= 85
-                  ? "bg-rose-500"
-                  : wh.utilizationPct >= 65
-                    ? "bg-amber-500"
-                    : "bg-indigo-600";
-
-              return (
-                <div key={wh.id} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2 truncate">
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
-                        {wh.code}
-                      </span>
-                      <span className="truncate font-medium text-slate-800">
-                        {wh.name}
-                      </span>
-                    </div>
-                    <span className="shrink-0 font-semibold text-slate-700 tabular-nums">
-                      {wh.utilizationPct}%
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      style={{ width: `${wh.utilizationPct}%` }}
-                      className={`h-full rounded-full transition-all ${barColor}`}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
-                    <span>
-                      {formatNumber(wh.occupied)} / {formatNumber(wh.capacity)}{" "}
-                      unit
-                    </span>
-                    <span>
-                      {wh.activeSkus} SKU •{" "}
-                      <span
-                        className={
-                          wh.status === "active"
-                            ? "text-emerald-600"
-                            : "text-amber-600"
-                        }
-                      >
-                        {wh.status === "active" ? "Aktif" : "Pemeliharaan"}
-                      </span>
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Antrean Peringatan Stok + Pergerakan Terbaru */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
-          <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900">
-                Antrean Restok Mendesak
-              </h3>
-              <p className="text-xs text-slate-500">
-                SKU yang berada di bawah batas aman (reorder point)
-              </p>
-            </div>
-            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
-              {data.lowStockAlerts.length} peringatan
-            </span>
-          </div>
-
-          {data.lowStockAlerts.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">
-              Seluruh SKU berada di atas batas aman stok.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {data.lowStockAlerts.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 transition-colors hover:bg-slate-50/70"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-slate-700">
-                        {item.sku}
-                      </span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                          item.status === "out_of_stock"
-                            ? "bg-rose-100 text-rose-700"
-                            : "bg-amber-100 text-amber-700"
-                        }`}
-                      >
-                        {item.status === "out_of_stock"
-                          ? "Stok Habis"
-                          : "Stok Menipis"}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 truncate text-sm font-medium text-slate-900">
-                      {item.name}
-                    </div>
-                    <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
-                      Tersedia:{" "}
-                      <span className="font-semibold text-slate-800">
-                        {formatNumber(item.currentStock)}
-                      </span>{" "}
-                      / Batas {formatNumber(item.reorderPoint)} •{" "}
-                      {item.supplierName}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRestockItem(item);
-                      setRestockQty(
-                        String(
-                          Math.max(50, item.reorderPoint * 2 - item.currentStock)
-                        )
-                      );
-                    }}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Restok Cepat
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Pergerakan Terbaru */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
-          <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900">
-                Pergerakan Stok Terbaru
-              </h3>
-              <p className="text-xs text-slate-500">
-                Transaksi masuk, keluar, transfer, dan penyesuaian terakhir
-              </p>
-            </div>
-            <Link
-              href="/movements"
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-            >
-              Lihat Riwayat
-            </Link>
-          </div>
-
-          <div className="divide-y divide-slate-100">
-            {data.recentMovements.map((m) => {
-              const iconMap = {
-                inbound: {
-                  icon: ArrowDownLeft,
-                  cls: "bg-emerald-50 text-emerald-600",
-                  sign: "+",
-                  qtyCls: "text-emerald-700",
-                },
-                outbound: {
-                  icon: ArrowUpRight,
-                  cls: "bg-rose-50 text-rose-600",
-                  sign: "-",
-                  qtyCls: "text-rose-700",
-                },
-                transfer: {
-                  icon: ArrowLeftRight,
-                  cls: "bg-sky-50 text-sky-600",
-                  sign: "",
-                  qtyCls: "text-sky-700",
-                },
-                adjustment: {
-                  icon: SlidersHorizontal,
-                  cls: "bg-amber-50 text-amber-600",
-                  sign: m.quantity > 0 ? "+" : "",
-                  qtyCls: "text-amber-700",
-                },
-              }[m.type];
-
-              const Icon = iconMap.icon;
-
-              return (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between gap-3 px-6 py-3.5"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconMap.cls}`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-slate-700">
-                          {m.referenceNo}
-                        </span>
-                        <span className="truncate text-sm font-medium text-slate-900">
-                          {m.productName}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 truncate text-xs text-slate-500">
-                        {m.sku} • {m.performedBy} •{" "}
-                        {formatDateTime(m.createdAt)}
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    className={`shrink-0 font-mono text-sm font-bold tabular-nums ${iconMap.qtyCls}`}
-                  >
-                    {iconMap.sign}
-                    {formatNumber(m.quantity)}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Valuasi per Kategori */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-base font-semibold text-slate-900">
-              Nilai Inventaris per Kategori Retail
-            </h3>
-            <p className="text-xs text-slate-500">
-              Valuasi stok berdasarkan harga modal di setiap lini produk
-            </p>
-          </div>
-          <Link
-            href="/reports"
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-          >
-            Laporan Lengkap
-          </Link>
-        </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {data.categoryBreakdown.map((cat) => (
-            <div
-              key={cat.category}
-              className="rounded-xl border border-slate-100 bg-slate-50/70 p-4"
-            >
-              <div className="text-xs font-semibold text-slate-500">
-                {cat.category}
-              </div>
-              <div className="mt-1.5 text-base font-bold text-slate-900 tabular-nums">
-                {formatCompactCurrency(cat.valuation)}
-              </div>
-              <div className="mt-1 text-xs text-slate-500 tabular-nums">
-                {formatNumber(cat.units)} unit • {cat.skus} SKU
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Modal Restok Cepat */}
-      <Modal
-        open={Boolean(restockItem)}
-        onClose={() => setRestockItem(null)}
-        title="Restok Masuk Cepat"
-        subtitle={
-          restockItem ? `${restockItem.sku} — ${restockItem.name}` : undefined
-        }
-      >
-        <form onSubmit={handleQuickRestock} className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Gudang Tujuan
+              Gudang
             </label>
             <select
-              required
-              value={restockWarehouseId}
-              onChange={(e) => setRestockWarehouseId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+              id="pilih-gudang"
+              value={warehouseId}
+              onChange={(e) => setWarehouseId(e.target.value)}
+              className="input-field"
             >
-              {data.warehouseUtilization.map((wh) => (
-                <option key={wh.id} value={wh.id}>
-                  {wh.code} — {wh.name}
+              <option value="all">Semua Gudang</option>
+              {(data?.warehouses || []).map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.code} — {w.name}
                 </option>
               ))}
             </select>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Jumlah Masuk
-            </label>
-            <input
-              type="number"
-              min={1}
-              required
-              value={restockQty}
-              onChange={(e) => setRestockQty(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-            />
-          </div>
+          {canTransact ? (
+            <div className="flex flex-wrap gap-2">
+              <Link href="/barang-keluar" className="btn-secondary">
+                <ArrowUpFromLine className="h-4 w-4" strokeWidth={1.75} />
+                Barang Keluar
+              </Link>
+              <Link href="/barang-masuk" className="btn-primary">
+                <Plus className="h-4 w-4" strokeWidth={1.75} />
+                Barang Masuk
+              </Link>
+            </div>
+          ) : null}
+        </div>
+      </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Catatan
-            </label>
-            <input
-              type="text"
-              value={restockNotes}
-              onChange={(e) => setRestockNotes(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-            />
-          </div>
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-[4px] border border-[#8A1F17] bg-[#FBE3E0] px-4 py-3 text-sm font-medium text-[#8A1F17]"
+        >
+          {error}
+        </div>
+      ) : null}
 
-          <div className="flex justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={() => setRestockItem(null)}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-            >
-              {submitting ? "Memproses..." : "Terima Stok"}
-            </button>
+      {/* 4 Kartu Angka */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="card-panel p-5">
+          <div className="text-xs font-semibold tracking-wide text-[#4A5568] uppercase">
+            Jumlah SKU Aktif
           </div>
-        </form>
-      </Modal>
+          <div className="mt-2 text-2xl font-bold text-[#1D2430] tabular-nums">
+            {loading && !data ? "—" : formatNumber(data?.kpi.jumlahSku ?? 0)}
+          </div>
+          <div className="mt-1 text-xs text-[#4A5568]">
+            Barang terdaftar aktif
+          </div>
+        </div>
+
+        <div className="card-panel p-5">
+          <div className="text-xs font-semibold tracking-wide text-[#4A5568] uppercase">
+            Nilai Persediaan
+          </div>
+          <div className="mt-2 text-2xl font-bold text-[#1D2430] tabular-nums">
+            {loading && !data
+              ? "—"
+              : formatRupiah(data?.kpi.nilaiPersediaan ?? 0)}
+          </div>
+          <div className="mt-1 text-xs text-[#4A5568]">
+            Berdasarkan harga beli
+          </div>
+        </div>
+
+        <div className="card-panel p-5">
+          <div className="text-xs font-semibold tracking-wide text-[#7A4B00] uppercase">
+            Stok Menipis
+          </div>
+          <div className="mt-2 text-2xl font-bold text-[#7A4B00] tabular-nums">
+            {loading && !data
+              ? "—"
+              : formatNumber(data?.kpi.jumlahMenipis ?? 0)}
+          </div>
+          <div className="mt-1 text-xs text-[#4A5568]">
+            Stok &le; stok minimum
+          </div>
+        </div>
+
+        <div className="card-panel p-5">
+          <div className="text-xs font-semibold tracking-wide text-[#8A1F17] uppercase">
+            Stok Habis
+          </div>
+          <div className="mt-2 text-2xl font-bold text-[#8A1F17] tabular-nums">
+            {loading && !data ? "—" : formatNumber(data?.kpi.jumlahHabis ?? 0)}
+          </div>
+          <div className="mt-1 text-xs text-[#4A5568]">
+            Stok sama dengan 0
+          </div>
+        </div>
+      </div>
+
+      {/* Tabel Perlu Dipesan Ulang */}
+      <section className="card-panel">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D9D9D2] px-5 py-3.5">
+          <div>
+            <h2 className="text-base font-semibold text-[#1D2430]">
+              Perlu dipesan ulang
+            </h2>
+            <p className="text-xs text-[#4A5568]">
+              Daftar barang dengan jumlah stok kurang dari atau sama dengan stok
+              minimum.
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-[#4A5568]">
+            {data ? `${data.perluDipesan.length} barang` : ""}
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-[#D9D9D2] bg-[#F0F0EB] text-xs font-semibold text-[#1D2430]">
+                <th className="px-4 py-3">Kode SKU</th>
+                <th className="px-4 py-3">Nama Barang</th>
+                <th className="px-4 py-3">Lokasi Rak</th>
+                <th className="px-4 py-3 text-right">Stok</th>
+                <th className="px-4 py-3 text-right">Stok Minimum</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Tindakan</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#D9D9D2]">
+              {loading && !data ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#4A5568]">
+                    Memuat data persediaan...
+                  </td>
+                </tr>
+              ) : data && data.perluDipesan.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#4A5568]">
+                    Seluruh stok berada di atas batas minimum.
+                  </td>
+                </tr>
+              ) : (
+                (data?.perluDipesan || []).map((item) => (
+                  <tr key={item.id} className="hover:bg-[#F5F5F2]/60">
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-[#1D2430]">
+                      {item.sku}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-[#1D2430]">
+                        {item.name}
+                      </div>
+                      <div className="text-xs text-[#4A5568]">
+                        {item.categoryName}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-[#1D2430]">
+                      {item.rackLocation}
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                      {formatNumber(item.qty)} {item.unitSymbol}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums text-[#4A5568]">
+                      {formatNumber(item.minStock)} {item.unitSymbol}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={item.status} />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {canTransact ? (
+                        <Link
+                          href={`/barang-masuk?productId=${item.id}${warehouseId !== "all" ? `&warehouseId=${warehouseId}` : ""}`}
+                          className="btn-secondary min-h-[44px] px-3 text-xs"
+                        >
+                          Buat pesanan
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-[#4A5568]">
+                          Hanya lihat
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Tabel Pergerakan Terakhir (10 transaksi) */}
+      <section className="card-panel">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D9D9D2] px-5 py-3.5">
+          <div>
+            <h2 className="text-base font-semibold text-[#1D2430]">
+              Pergerakan terakhir
+            </h2>
+            <p className="text-xs text-[#4A5568]">
+              10 transaksi mutasi stok terbaru yang tercatat pada sistem.
+            </p>
+          </div>
+          <Link
+            href="/laporan"
+            className="text-xs font-semibold text-[#1F5F8B] underline underline-offset-2"
+          >
+            Lihat laporan lengkap
+          </Link>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-[#D9D9D2] bg-[#F0F0EB] text-xs font-semibold text-[#1D2430]">
+                <th className="px-4 py-3">Tanggal</th>
+                <th className="px-4 py-3">No. Dokumen</th>
+                <th className="px-4 py-3">Jenis</th>
+                <th className="px-4 py-3">Barang</th>
+                <th className="px-4 py-3">Gudang</th>
+                <th className="px-4 py-3 text-right">Jumlah</th>
+                <th className="px-4 py-3">Petugas</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#D9D9D2]">
+              {loading && !data ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#4A5568]">
+                    Memuat transaksi terbaru...
+                  </td>
+                </tr>
+              ) : (data?.pergerakanTerakhir || []).length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-[#4A5568]">
+                    Belum ada transaksi tercatat.
+                  </td>
+                </tr>
+              ) : (
+                (data?.pergerakanTerakhir || []).map((m) => {
+                  const sign =
+                    m.type === "IN"
+                      ? "+"
+                      : m.type === "OUT"
+                        ? "-"
+                        : m.qty > 0
+                          ? "+"
+                          : "";
+                  return (
+                    <tr key={m.id} className="hover:bg-[#F5F5F2]/60">
+                      <td className="px-4 py-3 text-xs whitespace-nowrap tabular-nums text-[#1D2430]">
+                        {formatDateTimeID(m.createdAt)}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-[#4A5568]">
+                        {m.referenceNo}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-semibold text-[#1D2430]">
+                        {JENIS_LABEL[m.type]}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="font-mono text-xs font-semibold text-[#1F5F8B]">
+                          {m.sku}
+                        </span>{" "}
+                        <span className="text-sm text-[#1D2430]">
+                          {m.productName}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[#4A5568]">
+                        {m.warehouseName}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-sm font-semibold whitespace-nowrap tabular-nums text-[#1D2430]">
+                        {sign}
+                        {formatNumber(m.qty)} {m.unitSymbol}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[#4A5568]">
+                        {m.createdByName}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,198 +1,365 @@
 import { and, eq } from "drizzle-orm";
 import { metric } from "@vercel/functions";
-import { getDb } from "@/db";
-import { products, stockMovements, warehouseStock } from "@/db/schema";
-import { generateReference } from "@/lib/format";
+import type { AppDatabase } from "@/db";
+import {
+  products,
+  stockLevels,
+  stockMovements,
+  stockOpnameItems,
+  stockOpnames,
+} from "@/db/schema";
+import { generateDocNumber } from "@/lib/format";
 
-export interface StockMovementInput {
-  type: "inbound" | "outbound" | "transfer" | "adjustment";
-  productId: number;
-  fromWarehouseId?: number | null;
-  toWarehouseId?: number | null;
-  quantity: number; // positive for inbound/outbound/transfer; signed non-zero for adjustment
+export interface StockInInput {
+  warehouseId: number;
+  supplierId: number;
+  referenceNo: string;
+  date?: string;
   notes?: string;
-  referenceNo?: string;
-  performedBy: string;
+  createdById: number;
+  items: Array<{ productId: number; qty: number }>;
 }
 
-async function upsertWarehouseStock(
-  warehouseId: number,
-  productId: number,
-  delta: number,
-  defaultRack: string
-) {
-  const db = await getDb();
-  const now = new Date().toISOString();
-
-  const existing = await db
-    .select()
-    .from(warehouseStock)
-    .where(
-      and(
-        eq(warehouseStock.warehouseId, warehouseId),
-        eq(warehouseStock.productId, productId)
-      )
-    )
-    .limit(1);
-
-  if (existing.length === 0) {
-    const nextQty = delta;
-    if (nextQty < 0) {
-      throw new Error("Stok pada gudang yang dipilih tidak mencukupi");
-    }
-    await db.insert(warehouseStock).values({
-      warehouseId,
-      productId,
-      quantity: nextQty,
-      rackCode: defaultRack,
-      updatedAt: now,
-    });
-    return nextQty;
-  }
-
-  const nextQty = existing[0].quantity + delta;
-  if (nextQty < 0) {
-    throw new Error(
-      `Stok di gudang tidak mencukupi (tersedia: ${existing[0].quantity}, perubahan diminta: ${delta})`
-    );
-  }
-
-  await db
-    .update(warehouseStock)
-    .set({ quantity: nextQty, updatedAt: now })
-    .where(eq(warehouseStock.id, existing[0].id));
-
-  return nextQty;
+export interface StockOutInput {
+  warehouseId: number;
+  reason: string;
+  referenceNo: string;
+  date?: string;
+  notes?: string;
+  createdById: number;
+  items: Array<{ productId: number; qty: number }>;
 }
 
-export async function recordStockMovement(input: StockMovementInput) {
+export interface StockOpnameInput {
+  warehouseId: number;
+  notes?: string;
+  createdById: number;
+  items: Array<{ productId: number; physicalQty: number }>;
+}
+
+function resolveTimestamp(dateStr?: string): string {
+  if (!dateStr) return new Date().toISOString();
+  if (dateStr.length === 10) {
+    // yyyy-mm-dd -> set ke waktu saat ini WIB agar urutan kronologis akurat
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const ss = String(now.getSeconds()).padStart(2, "0");
+    return new Date(`${dateStr}T${hh}:${mm}:${ss}+07:00`).toISOString();
+  }
+  const parsed = new Date(dateStr);
+  return Number.isNaN(parsed.getTime())
+    ? new Date().toISOString()
+    : parsed.toISOString();
+}
+
+export async function recordStockIn(db: AppDatabase, input: StockInInput) {
   const startedAt = performance.now();
-  const db = await getDb();
+  if (!input.items.length) {
+    throw new Error("Minimal 1 baris barang harus diisi.");
+  }
+
+  const createdAt = resolveTimestamp(input.date);
 
   try {
-    const [product] = await db
-      .select()
-      .from(products)
-      .where(eq(products.id, input.productId))
-      .limit(1);
+    const result = await db.transaction(async (tx) => {
+      const inserted = [];
 
-    if (!product) {
-      throw new Error("Produk tidak ditemukan");
-    }
+      for (const item of input.items) {
+        if (!Number.isInteger(item.qty) || item.qty <= 0) {
+          throw new Error("Jumlah barang masuk harus lebih dari 0.");
+        }
 
-    if (input.quantity === 0) {
-      throw new Error("Jumlah tidak boleh nol");
-    }
+        const [prod] = await tx
+          .select()
+          .from(products)
+          .where(eq(products.id, item.productId))
+          .limit(1);
 
-    if (input.type !== "adjustment" && input.quantity < 0) {
-      throw new Error("Jumlah harus bernilai positif");
-    }
+        if (!prod) {
+          throw new Error(`Barang dengan ID ${item.productId} tidak ditemukan.`);
+        }
 
-    const prefixMap = {
-      inbound: "IN",
-      outbound: "OUT",
-      transfer: "TRF",
-      adjustment: "ADJ",
-    } as const;
+        const [existing] = await tx
+          .select()
+          .from(stockLevels)
+          .where(
+            and(
+              eq(stockLevels.productId, item.productId),
+              eq(stockLevels.warehouseId, input.warehouseId)
+            )
+          )
+          .limit(1);
 
-    const refNo =
-      input.referenceNo?.trim() || generateReference(prefixMap[input.type]);
+        if (existing) {
+          await tx
+            .update(stockLevels)
+            .set({
+              qty: existing.qty + item.qty,
+              updatedAt: createdAt,
+            })
+            .where(eq(stockLevels.id, existing.id));
+        } else {
+          await tx.insert(stockLevels).values({
+            productId: item.productId,
+            warehouseId: input.warehouseId,
+            qty: item.qty,
+            updatedAt: createdAt,
+          });
+        }
 
-    if (input.type === "inbound") {
-      if (!input.toWarehouseId) {
-        throw new Error("Gudang tujuan wajib dipilih untuk stok masuk");
+        const [mov] = await tx
+          .insert(stockMovements)
+          .values({
+            type: "IN",
+            productId: item.productId,
+            warehouseId: input.warehouseId,
+            qty: item.qty,
+            referenceNo: input.referenceNo.trim(),
+            reason: "Barang Masuk",
+            notes: input.notes?.trim() || "",
+            supplierId: input.supplierId,
+            createdById: input.createdById,
+            createdAt,
+          })
+          .returning();
+
+        inserted.push(mov);
       }
-      await upsertWarehouseStock(
-        input.toWarehouseId,
-        input.productId,
-        input.quantity,
-        product.aisleLocation
-      );
-    } else if (input.type === "outbound") {
-      if (!input.fromWarehouseId) {
-        throw new Error("Gudang asal wajib dipilih untuk stok keluar");
-      }
-      await upsertWarehouseStock(
-        input.fromWarehouseId,
-        input.productId,
-        -input.quantity,
-        product.aisleLocation
-      );
-    } else if (input.type === "transfer") {
-      if (!input.fromWarehouseId || !input.toWarehouseId) {
-        throw new Error(
-          "Gudang asal dan tujuan wajib dipilih untuk transfer"
+
+      return inserted;
+    });
+
+    metric("stock.movements.in", 1, { outcome: "success" });
+    metric("stock.movements.duration_ms", Math.round(performance.now() - startedAt), {
+      type: "IN",
+    });
+
+    return result;
+  } catch (err) {
+    metric("stock.movements.in", 1, { outcome: "error" });
+    throw err;
+  }
+}
+
+export async function recordStockOut(db: AppDatabase, input: StockOutInput) {
+  const startedAt = performance.now();
+  if (!input.items.length) {
+    throw new Error("Minimal 1 baris barang harus diisi.");
+  }
+
+  const createdAt = resolveTimestamp(input.date);
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      // Validasi stok kumulatif per produk dulu agar tidak pernah negatif
+      const totalRequested = new Map<number, number>();
+      for (const item of input.items) {
+        if (!Number.isInteger(item.qty) || item.qty <= 0) {
+          throw new Error("Jumlah barang keluar harus lebih dari 0.");
+        }
+        totalRequested.set(
+          item.productId,
+          (totalRequested.get(item.productId) || 0) + item.qty
         );
       }
-      if (input.fromWarehouseId === input.toWarehouseId) {
-        throw new Error("Gudang asal dan tujuan tidak boleh sama");
-      }
-      // Deduct first to validate stock availability
-      await upsertWarehouseStock(
-        input.fromWarehouseId,
-        input.productId,
-        -input.quantity,
-        product.aisleLocation
-      );
-      await upsertWarehouseStock(
-        input.toWarehouseId,
-        input.productId,
-        input.quantity,
-        product.aisleLocation
-      );
-    } else if (input.type === "adjustment") {
-      const targetWh = input.toWarehouseId || input.fromWarehouseId;
-      if (!targetWh) {
-        throw new Error("Gudang wajib dipilih untuk penyesuaian stok");
-      }
-      await upsertWarehouseStock(
-        targetWh,
-        input.productId,
-        input.quantity,
-        product.aisleLocation
-      );
-    }
 
-    const [created] = await db
-      .insert(stockMovements)
-      .values({
-        referenceNo: refNo,
-        type: input.type,
-        productId: input.productId,
-        fromWarehouseId:
-          input.type === "outbound" || input.type === "transfer"
-            ? input.fromWarehouseId ?? null
-            : null,
-        toWarehouseId:
-          input.type === "inbound" ||
-          input.type === "transfer" ||
-          input.type === "adjustment"
-            ? input.toWarehouseId ?? input.fromWarehouseId ?? null
-            : null,
-        quantity: input.quantity,
-        unitCost: product.costPrice,
-        notes: input.notes?.trim() || "",
-        performedBy: input.performedBy,
-        createdAt: new Date().toISOString(),
-      })
-      .returning();
+      for (const [productId, reqQty] of totalRequested.entries()) {
+        const [prod] = await tx
+          .select()
+          .from(products)
+          .where(eq(products.id, productId))
+          .limit(1);
 
-    metric("inventory.movements.recorded", 1, {
-      type: input.type,
-      outcome: "success",
+        if (!prod) {
+          throw new Error(`Barang dengan ID ${productId} tidak ditemukan.`);
+        }
+
+        const [level] = await tx
+          .select()
+          .from(stockLevels)
+          .where(
+            and(
+              eq(stockLevels.productId, productId),
+              eq(stockLevels.warehouseId, input.warehouseId)
+            )
+          )
+          .limit(1);
+
+        const available = level?.qty ?? 0;
+        if (available < reqQty) {
+          throw new Error(
+            `Stok tidak mencukupi untuk ${prod.sku} (${prod.name}). Tersedia: ${available}, diminta: ${reqQty}.`
+          );
+        }
+      }
+
+      const inserted = [];
+      for (const item of input.items) {
+        const [level] = await tx
+          .select()
+          .from(stockLevels)
+          .where(
+            and(
+              eq(stockLevels.productId, item.productId),
+              eq(stockLevels.warehouseId, input.warehouseId)
+            )
+          )
+          .limit(1);
+
+        const nextQty = (level?.qty ?? 0) - item.qty;
+        if (nextQty < 0) {
+          throw new Error("Stok tidak boleh bernilai negatif.");
+        }
+
+        await tx
+          .update(stockLevels)
+          .set({ qty: nextQty, updatedAt: createdAt })
+          .where(eq(stockLevels.id, level!.id));
+
+        const [mov] = await tx
+          .insert(stockMovements)
+          .values({
+            type: "OUT",
+            productId: item.productId,
+            warehouseId: input.warehouseId,
+            qty: item.qty,
+            referenceNo: input.referenceNo.trim(),
+            reason: input.reason,
+            notes: input.notes?.trim() || "",
+            supplierId: null,
+            createdById: input.createdById,
+            createdAt,
+          })
+          .returning();
+
+        inserted.push(mov);
+      }
+
+      return inserted;
     });
-    metric(
-      "inventory.movements.duration_ms",
-      Math.round(performance.now() - startedAt),
-      { type: input.type }
-    );
 
-    return created;
+    metric("stock.movements.out", 1, { outcome: "success" });
+    metric("stock.movements.duration_ms", Math.round(performance.now() - startedAt), {
+      type: "OUT",
+    });
+
+    return result;
   } catch (err) {
-    metric("inventory.movements.recorded", 1, {
-      type: input.type,
-      outcome: "error",
+    metric("stock.movements.out", 1, { outcome: "error" });
+    throw err;
+  }
+}
+
+export async function applyStockOpname(
+  db: AppDatabase,
+  input: StockOpnameInput
+) {
+  const startedAt = performance.now();
+  if (!input.items.length) {
+    throw new Error("Minimal 1 barang harus dihitung untuk stok opname.");
+  }
+
+  const createdAt = new Date().toISOString();
+  const opnameNo = generateDocNumber("OPN");
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [opname] = await tx
+        .insert(stockOpnames)
+        .values({
+          opnameNo,
+          warehouseId: input.warehouseId,
+          notes: input.notes?.trim() || "",
+          createdById: input.createdById,
+          createdAt,
+        })
+        .returning();
+
+      let adjustedCount = 0;
+      const opnameItemRows = [];
+
+      for (const item of input.items) {
+        if (!Number.isInteger(item.physicalQty) || item.physicalQty < 0) {
+          throw new Error("Hitungan fisik tidak boleh negatif.");
+        }
+
+        const [existing] = await tx
+          .select()
+          .from(stockLevels)
+          .where(
+            and(
+              eq(stockLevels.productId, item.productId),
+              eq(stockLevels.warehouseId, input.warehouseId)
+            )
+          )
+          .limit(1);
+
+        const systemQty = existing?.qty ?? 0;
+        const diffQty = item.physicalQty - systemQty;
+
+        const [savedItem] = await tx
+          .insert(stockOpnameItems)
+          .values({
+            opnameId: opname.id,
+            productId: item.productId,
+            systemQty,
+            physicalQty: item.physicalQty,
+            diffQty,
+          })
+          .returning();
+
+        opnameItemRows.push(savedItem);
+
+        if (diffQty !== 0) {
+          adjustedCount += 1;
+
+          if (existing) {
+            await tx
+              .update(stockLevels)
+              .set({ qty: item.physicalQty, updatedAt: createdAt })
+              .where(eq(stockLevels.id, existing.id));
+          } else {
+            await tx.insert(stockLevels).values({
+              productId: item.productId,
+              warehouseId: input.warehouseId,
+              qty: item.physicalQty,
+              updatedAt: createdAt,
+            });
+          }
+
+          await tx.insert(stockMovements).values({
+            type: "ADJUSTMENT",
+            productId: item.productId,
+            warehouseId: input.warehouseId,
+            qty: diffQty,
+            referenceNo: opnameNo,
+            reason: "Stok Opname",
+            notes:
+              input.notes?.trim() ||
+              `Penyesuaian fisik (sistem: ${systemQty}, fisik: ${item.physicalQty})`,
+            supplierId: null,
+            createdById: input.createdById,
+            createdAt,
+          });
+        }
+      }
+
+      return {
+        opname,
+        items: opnameItemRows,
+        adjustedCount,
+      };
     });
+
+    metric("stock.opname.applied", 1, { outcome: "success" });
+    metric("stock.movements.duration_ms", Math.round(performance.now() - startedAt), {
+      type: "ADJUSTMENT",
+    });
+
+    return result;
+  } catch (err) {
+    metric("stock.opname.applied", 1, { outcome: "error" });
     throw err;
   }
 }

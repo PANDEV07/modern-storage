@@ -1,26 +1,20 @@
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth";
-import { getDb, getDbInfo } from "@/db";
-import { AppShell } from "@/components/AppShell";
+import { getDb } from "@/db";
+import { getCurrentUser } from "@/lib/auth";
+import { SidebarShell } from "@/components/SidebarShell";
 
 export const dynamic = "force-dynamic";
 
-export default async function AuthenticatedLayout({
+export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   await getDb();
-  const user = await getSessionUser();
+  const user = await getCurrentUser();
   if (!user) {
     redirect("/login");
   }
 
-  const dbInfo = getDbInfo();
-
-  return (
-    <AppShell user={user} dbInfo={dbInfo}>
-      {children}
-    </AppShell>
-  );
+  return <SidebarShell user={user}>{children}</SidebarShell>;
 }

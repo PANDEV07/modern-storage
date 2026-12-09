@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ModernStorage — Sistem Manajemen Gudang & Stok Retail",
+  title: "Sistem Manajemen Stok — PT Nusantara Niaga Logistik",
   description:
-    "Kontrol inventaris multi-gudang, pergerakan stok, purchase order, dan valuasi real-time untuk perusahaan retail.",
+    "Aplikasi internal manajemen stok dan gudang: ringkasan persediaan, data barang, barang masuk, barang keluar, stok opname, pemasok, dan laporan mutasi.",
 };
 
 export default function RootLayout({
@@ -23,10 +23,10 @@ export default function RootLayout({
         />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
         />
       </head>
-      <body className="font-sans">{children}</body>
+      <body>{children}</body>
     </html>
   );
 }

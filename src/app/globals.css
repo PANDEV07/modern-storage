@@ -1,13 +1,30 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 @layer base {
+  html,
   body {
-    @apply bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900;
+    background-color: #f5f5f2;
+    color: #1d2430;
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    outline-color: #1f5f8b;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #1f5f8b;
+    outline-offset: 2px;
   }
 }
 
@@ -15,18 +32,93 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle custom scrollbars for dense enterprise tables */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Gaya komponen standar internal gudang: radius 4px, min tinggi 44px, border #D9D9D2 */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 4px;
+  background-color: #1f5f8b;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid #1f5f8b;
+  cursor: pointer;
 }
-::-webkit-scrollbar-track {
-  background: transparent;
+.btn-primary:hover:not(:disabled) {
+  background-color: #184b6e;
+  border-color: #184b6e;
 }
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #1d2430;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1.5px solid #1d2430;
+  cursor: pointer;
+}
+.btn-secondary:hover:not(:disabled) {
+  background-color: #f0f0eb;
+}
+.btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-danger-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #8a1f17;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1.5px solid #8a1f17;
+  cursor: pointer;
+}
+.btn-danger-outline:hover:not(:disabled) {
+  background-color: #fbe3e0;
+}
+
+.input-field {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid #d9d9d2;
+  background-color: #ffffff;
+  color: #1d2430;
+  font-size: 0.875rem;
+}
+.input-field:focus {
+  border-color: #1f5f8b;
+}
+.input-field:disabled {
+  background-color: #f0f0eb;
+  color: #525c6b;
+}
+
+.card-panel {
+  background-color: #ffffff;
+  border: 1px solid #d9d9d2;
+  border-radius: 4px;
 }
